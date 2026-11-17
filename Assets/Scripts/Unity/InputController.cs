@@ -1,0 +1,25 @@
+// Exit Liquidity v2 — Unity layer.
+// Keyboard input: B buy / S sell / L lock in (same as the web game).
+// Buttons work by tap/click; this file is keyboard only.
+using UnityEngine;
+
+namespace ExitLiquidity.Unity
+{
+    public sealed class InputController : MonoBehaviour
+    {
+        private GameManager _gm;
+
+        void Awake()
+        {
+            _gm = GetComponent<GameManager>();
+        }
+
+        void Update()
+        {
+            if (_gm == null) return;
+            if (Input.GetKeyDown(KeyCode.B)) _gm.OnBuy();
+            if (Input.GetKeyDown(KeyCode.S)) _gm.OnSell();
+            if (Input.GetKeyDown(KeyCode.L)) _gm.OnLock();
+        }
+    }
+}

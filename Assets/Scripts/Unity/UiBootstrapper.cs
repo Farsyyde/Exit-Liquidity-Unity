@@ -1,0 +1,345 @@
+// Exit Liquidity v2 — Unity layer.
+// Builds the entire UI in code (no scene authoring needed): 480px phone column,
+// HUD, candlestick chart, news wire, BUY / LOCK / SELL buttons, and overlays
+// for title / layer intro / layer cleared / run end.
+// Font: the built-in legacy runtime font (no font assets needed for Phase 0).
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Events;
+using ExitLiquidity.Core;
+
+namespace ExitLiquidity.Unity
+{
+    public sealed class UiBootstrapper : MonoBehaviour
+    {
+        public CandleChart Chart;
+        public Text LayerText, PriceText, EquityText, TargetText, MultText, TimerText, NewsText, InfoText, PopText, PosText;
+        public Image TimerFill;
+        public Button BuyButton, SellButton, LockButton, MenuButton;
+        public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay;
+        public Text TitleBoardText, IntroTitleText, IntroBodyText, IntermissionText, EndTitleText, EndBodyText;
+        public Button IntroGoButton, IntermissionContinueButton, EndAgainButton, EndTitleButton, TitleStartButton;
+
+        private Font _font;
+        private Transform _root;
+        private float _popTimer;
+
+        public Font Font
+        {
+            get
+            {
+                if (_font == null)
+                {
+                    _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                    if (_font == null)
+                    {
+                        var fonts = Resources.FindObjectsOfTypeAll<Font>();
+                        if (fonts.Length > 0) _font = fonts[0];
+                    }
+                }
+                return _font;
+            }
+        }
+
+        public void Build(GameManager gm)
+        {
+            // EventSystem (needed for buttons) if the scene has none.
+            if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+            }
+
+            var canvasGo = new GameObject("Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(480, 960);
+            scaler.matchWidthOrHeight = 1f; // match height: column always fits vertically
+
+            // Background
+            var bg = new GameObject("Background");
+            bg.transform.SetParent(canvasGo.transform, false);
+            var bgImg = bg.AddComponent<Image>();
+            bgImg.color = Palette.Felt2;
+            Stretch(bgImg.rectTransform);
+
+            // Centered 480px column
+            var root = new GameObject("Root");
+            root.transform.SetParent(canvasGo.transform, false);
+            var rt = root.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0);
+            rt.anchorMax = new Vector2(0.5f, 1);
+            rt.sizeDelta = new Vector2(480, 0);
+            rt.anchoredPosition = Vector2.zero;
+            _root = root.transform;
+
+            float y = 0; // cursor from top
+            // Top bar
+            var topBar = Panel(root.transform, 0, y, 480, 44, Palette.Felt);
+            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(200, 44));
+            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(140, 0), new Vector2(200, 44));
+            MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(420, 4), new Vector2(52, 36), Palette.PanelEdge, gm.OnMenu);
+            y += 44;
+            // Timer bar
+            var timerBg = Panel(root.transform, 0, y, 480, 8, Palette.Panel);
+            TimerFill = new GameObject("TimerFill").AddComponent<Image>();
+            TimerFill.transform.SetParent(timerBg.transform, false);
+            TimerFill.color = Palette.Up;
+            var tfRt = TimerFill.rectTransform;
+            tfRt.anchorMin = new Vector2(0, 0); tfRt.anchorMax = new Vector2(0, 1);
+            tfRt.offsetMin = Vector2.zero; tfRt.offsetMax = new Vector2(480, 0);
+            y += 8;
+            // Score row
+            var score = Panel(root.transform, 0, y, 480, 56, Palette.Felt2);
+            EquityText = ScoreCell(score.transform, 0, "EQUITY", "$100.00");
+            TargetText = ScoreCell(score.transform, 1, "TARGET", "$125.00");
+            MultText = ScoreCell(score.transform, 2, "STREAK MULT", "x1.0");
+            TimerText = MakeText(score.transform, "45s", 16, Palette.Dim, TextAnchor.MiddleRight, new Vector2(380, 0), new Vector2(92, 56));
+            y += 56;
+            // Chart
+            var chartPanel = Panel(root.transform, 0, y, 480, 300, Palette.Panel);
+            var chartGo = new GameObject("Chart");
+            chartGo.transform.SetParent(chartPanel.transform, false);
+            Chart = chartGo.AddComponent<CandleChart>();
+            var cRt = Chart.rectTransform;
+            cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
+            cRt.offsetMin = new Vector2(6, 6); cRt.offsetMax = new Vector2(-6, -6);
+            PosText = MakeText(chartPanel.transform, "", 16, Palette.Gold, TextAnchor.UpperLeft, new Vector2(8, 4), new Vector2(300, 24));
+            y += 300;
+            // News wire
+            var newsPanel = Panel(root.transform, 0, y, 480, 64, Palette.Panel);
+            NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 16, Palette.Dim, TextAnchor.UpperLeft, new Vector2(8, 4), new Vector2(464, 56));
+            y += 64;
+            // Info + pop line
+            var infoPanel = Panel(root.transform, 0, y, 480, 30, Palette.Felt2);
+            InfoText = MakeText(infoPanel.transform, "Indicators and items you buy between levels show up here.", 14, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(464, 30));
+            y += 30;
+            PopText = MakeText(root.transform, "", 18, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 28));
+            y += 28;
+            // Buttons
+            var btnRow = Panel(root.transform, 0, y, 480, 84, Palette.Felt2);
+            BuyButton = MakeButton(btnRow.transform, "BUY\nALL IN", new Vector2(8, 6), new Vector2(140, 72), Palette.Up, gm.OnBuy);
+            LockButton = MakeButton(btnRow.transform, "LOCK IN", new Vector2(170, 6), new Vector2(140, 72), Palette.Gold, gm.OnLock);
+            SellButton = MakeButton(btnRow.transform, "SELL\nALL OUT", new Vector2(332, 6), new Vector2(140, 72), Palette.Down, gm.OnSell);
+            y += 84;
+            var foot = MakeText(root.transform, "EXIT LIQUIDITY v2 — Unity rebuild · Phase 0", 13, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 24));
+
+            // Overlays (children of the 480px column so modals stay centered)
+            TitleOverlay = MakeOverlay(_root, "TitleOverlay");
+            var tTitle = MakeText(TitleOverlay.transform, "EXIT\nLIQUIDITY", 56, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 80), new Vector2(480, 160));
+            MakeText(TitleOverlay.transform, "TRADE THE CHARTS. ESCAPE THE SIMULATION.\n8 LAYERS. 45-SECOND RUNS.", 18, Palette.Gold, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 60));
+            MakeText(TitleOverlay.transform, "HOW TO PLAY: BUY ALL IN goes long, SELL ALL OUT closes it.\nHit the equity target before the clock runs out, then LOCK IN\nto clear the layer. Escape all 8 layers.", 16, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 350), new Vector2(480, 90));
+            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(140, 480), new Vector2(200, 56), Palette.Up, gm.OnStartRun);
+            TitleBoardText = MakeText(TitleOverlay.transform, "", 15, Palette.Dim, TextAnchor.UpperCenter, new Vector2(0, 580), new Vector2(480, 200));
+
+            IntroOverlay = MakeOverlay(_root, "IntroOverlay");
+            IntroTitleText = MakeText(IntroOverlay.transform, "", 34, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
+            IntroBodyText = MakeText(IntroOverlay.transform, "", 17, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 180));
+            IntroGoButton = MakeButton(IntroOverlay.transform, "OPEN THE CHART", new Vector2(140, 520), new Vector2(200, 56), Palette.Up, gm.OnBeginLevel);
+
+            IntermissionOverlay = MakeOverlay(_root, "IntermissionOverlay");
+            IntermissionText = MakeText(IntermissionOverlay.transform, "", 20, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 300), new Vector2(480, 200));
+            IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(140, 540), new Vector2(200, 56), Palette.Up, gm.OnContinue);
+
+            EndOverlay = MakeOverlay(_root, "EndOverlay");
+            EndTitleText = MakeText(EndOverlay.transform, "", 44, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
+            EndBodyText = MakeText(EndOverlay.transform, "", 18, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 220));
+            EndAgainButton = MakeButton(EndOverlay.transform, "PLAY AGAIN", new Vector2(90, 540), new Vector2(130, 52), Palette.Up, gm.OnStartRun);
+            EndTitleButton = MakeButton(EndOverlay.transform, "TITLE", new Vector2(260, 540), new Vector2(130, 52), Palette.PanelEdge, gm.OnTitle);
+        }
+
+        public void Refresh(GameSession s)
+        {
+            if (s == null || s.Level == null) return;
+            var def = s.Level.Def;
+            LayerText.text = "LAYER " + def.DisplayNumber + " OF 8";
+            PriceText.text = def.Ticker + " " + Core.Money.FormatPrice(s.Market.Price);
+            double eq = s.Level.Equity(s.Market.Price);
+            EquityText.text = Core.Money.Format(eq);
+            EquityText.color = eq >= s.Level.Target ? Palette.Up : (eq < s.Level.Start * 0.999 ? Palette.Down : Palette.Cream);
+            TargetText.text = Core.Money.Format(s.Level.Target);
+            MultText.text = "x" + Core.TradingEngine.StreakMultiplier(s.Run).ToString("0.0");
+            int left = System.Math.Max(0, s.TicksLeft);
+            TimerText.text = (left / 10) + "s";
+            TimerFill.rectTransform.offsetMax = new Vector2(480f * left / s.Level.DurationTicks, 0);
+            TimerFill.color = left <= 50 ? Palette.Down : Palette.Up;
+
+            PosText.text = s.Level.Pos != null
+                ? (s.Level.Pos.Dir == 1 ? "LONG " : "SHORT ") + s.Level.Pos.Lev + "x @ " + Core.Money.FormatPrice(s.Level.Pos.Entry)
+                : "";
+            LockButton.interactable = s.CanLockIn();
+            LockButton.GetComponent<Image>().color = s.CanLockIn() ? Palette.Gold : Palette.PanelEdge;
+            BuyButton.interactable = s.Mode == SessionMode.Playing;
+            SellButton.interactable = s.Mode == SessionMode.Playing;
+
+            Chart.SetData(s.Level.Candles, s.Level.Cur,
+                s.Level.Pos != null ? s.Level.Pos.Entry : 0, s.Level.Pos != null, s.Market.Price);
+
+            if (_popTimer > 0)
+            {
+                _popTimer -= Time.unscaledDeltaTime;
+                if (_popTimer <= 0) PopText.text = "";
+            }
+        }
+
+        public void ShowPop(string title, string sub, string kind)
+        {
+            PopText.text = title + (string.IsNullOrEmpty(sub) ? "" : "  " + sub);
+            PopText.color = kind == "down" ? Palette.Down : kind == "blue" ? Palette.Blue : kind == "gold" ? Palette.Gold : Palette.Up;
+            _popTimer = 1.6f;
+        }
+
+        public void AddNews(string text, bool fake)
+        {
+            NewsText.text = (fake ? "[FAKE] " : "") + text;
+            NewsText.color = fake ? Palette.Gold : Palette.Cream;
+        }
+
+        public void HideOverlays()
+        {
+            TitleOverlay.SetActive(false);
+            IntroOverlay.SetActive(false);
+            IntermissionOverlay.SetActive(false);
+            EndOverlay.SetActive(false);
+        }
+
+        public void ShowTitle(List<BoardEntry> board)
+        {
+            HideOverlays();
+            TitleOverlay.SetActive(true);
+            if (board.Count == 0)
+            {
+                TitleBoardText.text = "TOP RUNS ON THIS DEVICE\nNo runs yet. Be the first to escape.";
+            }
+            else
+            {
+                string t = "TOP RUNS ON THIS DEVICE\n";
+                for (int i = 0; i < board.Count; i++)
+                    t += "#" + (i + 1) + (board[i].won ? " ESCAPED" : "") + "  " + board[i].layers + " of 8 · " + Core.Money.Format(board[i].bank) + "\n";
+                TitleBoardText.text = t;
+            }
+        }
+
+        public void ShowIntro(LevelDef def, double start, double target, int layerNumber, string chips, int seconds)
+        {
+            HideOverlays();
+            IntroOverlay.SetActive(true);
+            IntroTitleText.text = "LAYER " + layerNumber + " OF 8 · " + def.Ticker + "\n" + def.DisplayName;
+            IntroBodyText.text = def.Lore + "\n\n" + chips + "\nTurn " + Core.Money.Format(start) + " into " + Core.Money.Format(target) + " in " + seconds + " seconds.";
+        }
+
+        public void ShowIntermission(LevelClearedEvent e, int credits)
+        {
+            HideOverlays();
+            IntermissionOverlay.SetActive(true);
+            IntermissionText.text = "LAYER " + (8 - e.LevelIndex) + " CLEARED\n\nBank " + Core.Money.Format(e.Bank) + " against a " + Core.Money.Format(e.Target) + " target.\nAlpha earned: +" + e.CreditsEarned + " (total " + credits + ").";
+        }
+
+        public void ShowEnd(RunEndedEvent e, int rank)
+        {
+            HideOverlays();
+            EndOverlay.SetActive(true);
+            EndTitleText.text = e.Won ? "ESCAPED" : "MARGIN CALLED";
+            EndBodyText.text = (e.Won ? "You escaped all 8 layers. The terminal resets. So do you." : "The terminal resets. So do you.")
+                + "\n\nLayers cleared: " + e.LayersCleared + " of 8\nFinal bankroll: " + Core.Money.Format(e.Bank)
+                + "\nTrades closed: " + e.Trades + "\nBest single trade: " + Core.Money.Format(e.Best)
+                + "\nRun seed: " + e.Seed.ToString("X8")
+                + (rank > 0 ? "\nNEW #" + rank + " — TOP RUN ON THIS DEVICE" : "");
+        }
+
+        // ---- builders ----
+        private static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private GameObject Panel(Transform parent, float x, float yTop, float w, float h, Color color)
+        {
+            var go = new GameObject("Panel");
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.color = color;
+            var rt = img.rectTransform;
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x, -yTop);
+            rt.sizeDelta = new Vector2(w, h);
+            return go;
+        }
+
+        private Text MakeText(Transform parent, string content, int size, Color color, TextAnchor anchor, Vector2 pos, Vector2 sizeDelta)
+        {
+            var go = new GameObject("Text");
+            go.transform.SetParent(parent, false);
+            var t = go.AddComponent<Text>();
+            t.font = Font;
+            t.text = content;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = anchor;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            var rt = t.rectTransform;
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(pos.x, -pos.y); // pos.y = distance from top
+            rt.sizeDelta = sizeDelta;
+            return t;
+        }
+
+        private Text ScoreCell(Transform parent, int index, string label, string value)
+        {
+            float x = index * 160;
+            MakeText(parent, label, 12, Palette.Dim, TextAnchor.UpperLeft, new Vector2(x + 8, 4), new Vector2(150, 18));
+            return MakeText(parent, value, 22, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x + 8, 22), new Vector2(150, 30));
+        }
+
+        private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick)
+        {
+            var go = new GameObject("Button");
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.color = bg;
+            var btn = go.AddComponent<Button>();
+            btn.onClick.AddListener(onClick);
+            var rt = img.rectTransform;
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(pos.x, -pos.y); // pos.y = distance from top
+            rt.sizeDelta = size;
+            var t = go.AddComponent<Text>();
+            // NOTE: Text on the same object as Button; keep the label centered.
+            t.font = Font;
+            t.text = label;
+            t.fontSize = 20;
+            t.color = Palette.Ink;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return btn;
+        }
+
+        private GameObject MakeOverlay(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.color = new Color(0.05f, 0.07f, 0.08f, 0.92f);
+            Stretch(img.rectTransform);
+            go.SetActive(false);
+            return go;
+        }
+    }
+}
