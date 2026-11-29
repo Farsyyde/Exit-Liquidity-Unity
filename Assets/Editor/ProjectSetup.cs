@@ -23,6 +23,7 @@ namespace ExitLiquidity.Editor
 
             var cam = new GameObject("Main Camera");
             cam.AddComponent<Camera>();
+            cam.AddComponent<AudioListener>();
             cam.tag = "MainCamera";
             cam.transform.position = new Vector3(0, 0, -10);
 
