@@ -26,8 +26,13 @@ namespace ExitLiquidity.Editor
             cam.tag = "MainCamera";
             cam.transform.position = new Vector3(0, 0, -10);
 
-            EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
-            Debug.Log("[ExitLiquidity] Main scene created at Assets/Scenes/Main.unity");
+            System.IO.Directory.CreateDirectory("Assets/Scenes");
+            bool saved = EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
+            AssetDatabase.Refresh();
+            if (saved)
+                Debug.Log("[ExitLiquidity] Main scene created at Assets/Scenes/Main.unity");
+            else
+                Debug.LogError("[ExitLiquidity] FAILED to save Main scene at Assets/Scenes/Main.unity");
         }
     }
 }
