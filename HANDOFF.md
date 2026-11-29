@@ -48,6 +48,14 @@
 - No red errors in the Console during a full run.
 - Core tests still pass 1178/1178.
 
+## Update (2026-11-29 ~08:30 AST) — screenshot evidence, read before diagnosing
+- Malfoy re-examined Dom's 8:54 PM screenshot (`Screen_Shot_2026-11-28_at_8.54.32_PM.png`) at full resolution. What it shows: the dark-green Background fills the whole Game view, and the top bar renders correctly — "LAYER 8", "$WAGMI", MENU button — in a narrow, correctly centred column at the top. Nothing else renders: no score row, no chart panel, no news wire, no BUY / LOCK / SELL buttons, and no title overlay (which should be a near-opaque dark panel covering the column with "EXIT LIQUIDITY" + START RUN).
+- What this rules out: CanvasScaler / aspect ratio / layout geometry. The column is the right width, in the right place, and the top bar sits exactly where it should. Do not spend time on aspect ratios, the scaler, or repositioning panels.
+- What it points to: `Build()` very likely threw an exception partway — after the top bar, before the overlays were created — so `Awake` never reached `ShowTitle` and the session never started. (If `Build` had completed, the score row, chart, news and buttons would be visible even if `ShowTitle` had failed; if only `ShowTitle` had failed, the HUD would still show. Neither shows, so the break is inside `Build`, between the top bar and the overlays.)
+- Prime suspects in that window, in order: (1) `TimerFill` — it is the only `Image` in `Build` created on an unparented GameObject (`new GameObject("TimerFill").AddComponent<Image>()`, then `SetParent`, then `.rectTransform`); every other `Image` is parented before `AddComponent`. If its `rectTransform` is null there, `Build` dies on the next line. (2) `chartGo.AddComponent<CandleChart>()` — custom `MaskableGraphic`; check it adds cleanly at runtime. (3) Anything in `MakeButton` / `ScoreCell` that only runs after the top bar.
+- Fastest arbiter, still: open the Console tab and read the first red error + top stack frame — it names the exact line. Then expand Canvas > Root in the Hierarchy and list which children exist: if Root stops after the top-bar Panel (plus the 8px timer panel), that confirms the abort point.
+- If you already pushed a fix for this, ignore this update.
+
 ## Next up (after this fix)
 - Perps + prediction UI glue (setup screens, HUDs, end screens, title buttons) — core is done, UI is missing.
 - Dom's playtest feedback on feel/controls/pacing/look (pending — Dom plays once the title screen works).
