@@ -319,8 +319,13 @@ namespace ExitLiquidity.Unity
             rt.pivot = new Vector2(0, 1);
             rt.anchoredPosition = new Vector2(pos.x, -pos.y); // pos.y = distance from top
             rt.sizeDelta = size;
-            var t = go.AddComponent<Text>();
-            // NOTE: Text on the same object as Button; keep the label centered.
+
+            // Label on a child object: Image and Text are both Graphics and
+            // can't share one GameObject's CanvasRenderer without fighting
+            // over its mesh.
+            var labelGo = new GameObject("Label");
+            labelGo.transform.SetParent(go.transform, false);
+            var t = labelGo.AddComponent<Text>();
             t.font = Font;
             t.text = label;
             t.fontSize = 20;
@@ -328,6 +333,7 @@ namespace ExitLiquidity.Unity
             t.alignment = TextAnchor.MiddleCenter;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            Stretch(t.rectTransform);
             return btn;
         }
 

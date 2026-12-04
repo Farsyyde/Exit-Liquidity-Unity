@@ -19,7 +19,16 @@ namespace ExitLiquidity.Unity
         {
             _audio = gameObject.AddComponent<AudioController>();
             _ui = gameObject.AddComponent<UiBootstrapper>();
-            _ui.Build(this);
+            try
+            {
+                _ui.Build(this);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("[ExitLiquidity] UiBootstrapper.Build threw — UI is incomplete. See exception below.");
+                Debug.LogException(e);
+                throw;
+            }
             NewAttractSession();
             _started = true;
         }

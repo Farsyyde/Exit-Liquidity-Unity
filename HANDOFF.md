@@ -21,32 +21,28 @@
 - The web game is a separate repo — don't touch it from here.
 - Fellowship deadline is Dec 18, 2026, 5pm ET. Phase 0 goal: a playable classic vertical slice + gameplay video.
 
-## Status (2026-11-28 ~21:00 AST)
-- Project opens clean in Unity 6000.0.64f1 on the MacBook. No Safe Mode, no compile errors.
-- `Packages/manifest.json` has UGUI 2.0.0 + audio module 1.0.0 (both built-in, resolve offline).
-- `Assets/Scenes/Main.unity` exists (GameManager + Main Camera). Setup menu: Exit Liquidity > Setup Main Scene (ProjectSetup.cs — fixed 2026-11-28: it now creates the Scenes folder first and checks the save result).
-- AudioListener added to Main Camera (commit c972ee1) — beeps should now be audible after a pull + re-run of Setup Main Scene.
-- Pressing Play runs the game: Canvas + EventSystem are created at runtime, the top HUD bar renders ("LAYER 8", "$WAGMI", MENU button).
+## Status (2026-12-01)
+- **Green-screen bug (only the top HUD bar rendered) is FIXED and confirmed live in Play Mode on the MacBook** (commit `cf18d69` on branch `claude/bold-mayer-ca1k0k`, not yet merged to `main`):
+  - Root cause: `UiBootstrapper.MakeButton()` put an `Image` and the label `Text` on the same GameObject. Both are `Graphic`-derived components that share one `CanvasRenderer`, so they fought over its mesh, and this cascaded into `Build()` not completing. Fix: the label is now a child GameObject instead.
+  - Also added a try/catch around `_ui.Build(this)` in `GameManager.Awake()` that clearly logs the exception (`Debug.LogError` + `Debug.LogException`) before rethrowing, in case `Build()` ever partially fails again — no more silent abort.
+  - Confirmed live on the MacBook: title screen renders fully (EXIT LIQUIDITY, tagline, how-to-play, START RUN, top-runs board), HUD bar + score row visible behind it, Console shows 0 errors / 0 warnings / 0 logs, and the full Hierarchy under Canvas > Root is present with correct active/inactive state on all four overlays.
+  - Only `Assets/Scripts/Unity/UiBootstrapper.cs` and `Assets/Scripts/Unity/GameManager.cs` changed — `Assets/Scripts/Core` untouched.
+- **Not yet done:** merging `claude/bold-mayer-ca1k0k` to `main`; re-running the 1178-test core suite against this change (dotnet wasn't available in the environment this was diagnosed from); verifying a full classic run end-to-end (see Current task below).
+- Housekeeping, found but not acted on: a duplicate nested `Exit-Liquidity-Unity/` folder (with its own `.git`) exists inside the project on the MacBook checkout — looks like an accidental copy, untracked, safe to delete whenever convenient.
+- Everything from the previous status entry (manifest.json, Main.unity / Setup Main Scene, AudioListener) still holds.
 
-## Current task — FIX: only the top HUD bar renders
-**Symptom (Dom, 2026-11-28 20:52–20:54 AST):** In Play Mode the Game view shows only the dark-green background and the thin top HUD strip (LAYER 8 / $WAGMI / MENU). No title screen ("EXIT LIQUIDITY" + START RUN), no score row, no chart, no news wire, no BUY / LOCK / SELL buttons — at any aspect ratio (tried Free Aspect, 16:9). Dom stopped and re-ran; same result. No red errors reported in the Console yet (Dom has not opened the Console tab).
-
-**What Malfoy already checked (VM copy, all looks correct):**
-- `UiBootstrapper.Build` creates Canvas (ScreenSpaceOverlay, scaler 480x960, match height), background, 480px root column, top bar, timer bar, score row, chart panel + `CandleChart`, news, info, pop line, button row, footer, and the four overlays (Title/Intro/Intermission/End). Geometry (anchors, pivots, y-cursor) reads correctly.
-- `GameManager.Awake` calls `Build`, then `NewAttractSession` → `StartAttract` → `_ui.ShowTitle(...)`, which sets `TitleOverlay` active. So the title screen should appear on start.
-- `CandleChart.OnPopulateMesh` has early returns for empty data and guards on rect size.
-- `LocalBoard.Read` is try/catch-wrapped.
-- Core `StartAttract` / `PrepLevel` / `NewSeed` / `RunState.NewRun` are plain C#; the core test suite passes 1178/1178.
-
-**Diagnose first (do not guess):**
-1. With the game running in Play Mode, expand Canvas > Root in the Hierarchy. List exactly which children exist under Root. If only the top-bar panel is there, `Build` aborted partway — check the Console for the red error and fix that. If all panels + overlays are there, it is a rendering/positioning issue — inspect the RectTransforms.
-2. Open the Console tab and report any red errors verbatim (first line + top stack frame).
+## Current task — verify a full classic run now that the title screen works
+The title screen render is confirmed fixed (see Status). What's left to close this out:
+1. Pull `claude/bold-mayer-ca1k0k` (or merge it into `main`) on the MacBook, press Play, and play a full classic run: START RUN → layer intro overlay → OPEN THE CHART → buy / lock in / sell → clear a layer → intermission → next layer → through to a run ending (win or margin call).
+2. Confirm no red errors in the Console at any point during that run.
+3. Run the core test suite (`cd Tools/tests && dotnet run`) — all 1178 must still pass.
+4. Optional: delete the duplicate nested `Exit-Liquidity-Unity/` folder noted above.
 
 **Acceptance criteria:**
-- Pressing Play shows the title screen: "EXIT LIQUIDITY", how-to-play text, START RUN button, top-runs board.
-- START RUN → layer intro overlay → OPEN THE CHART → the full HUD (score row, chart with candles, news wire, BUY / LOCK / SELL buttons) renders and a full classic run is playable (buy, lock in, clear a layer, see the intermission).
-- No red errors in the Console during a full run.
-- Core tests still pass 1178/1178.
+- Pressing Play shows the title screen: "EXIT LIQUIDITY", how-to-play text, START RUN button, top-runs board. **✅ confirmed 2026-12-01.**
+- START RUN → layer intro overlay → OPEN THE CHART → the full HUD (score row, chart with candles, news wire, BUY / LOCK / SELL buttons) renders and a full classic run is playable (buy, lock in, clear a layer, see the intermission). — not yet verified end-to-end.
+- No red errors in the Console during a full run. — clean through the title screen; full-run check still pending.
+- Core tests still pass 1178/1178. — not yet re-run against this change.
 
 ## Update (2026-11-29 ~08:30 AST) — screenshot evidence, read before diagnosing
 - Malfoy re-examined Dom's 8:54 PM screenshot (`Screen_Shot_2026-11-28_at_8.54.32_PM.png`) at full resolution. What it shows: the dark-green Background fills the whole Game view, and the top bar renders correctly — "LAYER 8", "$WAGMI", MENU button — in a narrow, correctly centred column at the top. Nothing else renders: no score row, no chart panel, no news wire, no BUY / LOCK / SELL buttons, and no title overlay (which should be a near-opaque dark panel covering the column with "EXIT LIQUIDITY" + START RUN).
@@ -58,5 +54,5 @@
 
 ## Next up (after this fix)
 - Perps + prediction UI glue (setup screens, HUDs, end screens, title buttons) — core is done, UI is missing.
-- Dom's playtest feedback on feel/controls/pacing/look (pending — Dom plays once the title screen works).
+- Dom's playtest feedback on feel/controls/pacing/look — title screen now works, so playtesting can actually start.
 - Fellowship package: 2–3 min gameplay video, playable build, roadmap, vision/goals statement (Malfoy assembles after the playtest).
