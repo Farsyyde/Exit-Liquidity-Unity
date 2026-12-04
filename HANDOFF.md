@@ -21,28 +21,26 @@
 - The web game is a separate repo — don't touch it from here.
 - Fellowship deadline is Dec 18, 2026, 5pm ET. Phase 0 goal: a playable classic vertical slice + gameplay video.
 
-## Status (2026-12-01)
-- **Green-screen bug (only the top HUD bar rendered) is FIXED and confirmed live in Play Mode on the MacBook** (commit `cf18d69` on branch `claude/bold-mayer-ca1k0k`, not yet merged to `main`):
-  - Root cause: `UiBootstrapper.MakeButton()` put an `Image` and the label `Text` on the same GameObject. Both are `Graphic`-derived components that share one `CanvasRenderer`, so they fought over its mesh, and this cascaded into `Build()` not completing. Fix: the label is now a child GameObject instead.
-  - Also added a try/catch around `_ui.Build(this)` in `GameManager.Awake()` that clearly logs the exception (`Debug.LogError` + `Debug.LogException`) before rethrowing, in case `Build()` ever partially fails again — no more silent abort.
-  - Confirmed live on the MacBook: title screen renders fully (EXIT LIQUIDITY, tagline, how-to-play, START RUN, top-runs board), HUD bar + score row visible behind it, Console shows 0 errors / 0 warnings / 0 logs, and the full Hierarchy under Canvas > Root is present with correct active/inactive state on all four overlays.
-  - Only `Assets/Scripts/Unity/UiBootstrapper.cs` and `Assets/Scripts/Unity/GameManager.cs` changed — `Assets/Scripts/Core` untouched.
-- **Not yet done:** merging `claude/bold-mayer-ca1k0k` to `main`; re-running the 1178-test core suite against this change (dotnet wasn't available in the environment this was diagnosed from); verifying a full classic run end-to-end (see Current task below).
+## Status (2026-12-04, updated by Malfoy)
+- **Green-screen bug is FIXED and MERGED to `main`** (merge `8192660`, Dec 4). Malfoy reviewed cc's fix, merged `claude/bold-mayer-ca1k0k`, and re-ran the core test suite on his side: **PASS 1178 / FAIL 0**. The fix only touched `Assets/Scripts/Unity/UiBootstrapper.cs` and `Assets/Scripts/Unity/GameManager.cs` — `Assets/Scripts/Core` untouched.
+  - Root cause (cc, confirmed): `UiBootstrapper.MakeButton()` put an `Image` and the label `Text` on the same GameObject. Both are `Graphic`-derived components sharing one `CanvasRenderer`, so they fought over its mesh and `Build()` never completed. Fix: the label is now a child GameObject. A try/catch around `_ui.Build(this)` in `GameManager.Awake()` now logs any future `Build()` exception clearly before rethrowing — no more silent abort.
+  - cc confirmed live on the MacBook Dec 1: title screen renders fully (EXIT LIQUIDITY, tagline, how-to-play, START RUN, top-runs board), HUD bar + score row visible behind it, Console 0 errors / 0 warnings / 0 logs, full Hierarchy under Canvas > Root present with correct active/inactive state on all four overlays.
+- **Dom still needs to pull `main` on the MacBook and confirm the title screen himself** — cc's report is not a substitute for Dom seeing it. Then play a full classic run (see Current task).
 - Housekeeping, found but not acted on: a duplicate nested `Exit-Liquidity-Unity/` folder (with its own `.git`) exists inside the project on the MacBook checkout — looks like an accidental copy, untracked, safe to delete whenever convenient.
 - Everything from the previous status entry (manifest.json, Main.unity / Setup Main Scene, AudioListener) still holds.
 
 ## Current task — verify a full classic run now that the title screen works
 The title screen render is confirmed fixed (see Status). What's left to close this out:
-1. Pull `claude/bold-mayer-ca1k0k` (or merge it into `main`) on the MacBook, press Play, and play a full classic run: START RUN → layer intro overlay → OPEN THE CHART → buy / lock in / sell → clear a layer → intermission → next layer → through to a run ending (win or margin call).
+1. Pull `main` on the MacBook (the fix is merged), press Play, and play a full classic run: START RUN → layer intro overlay → OPEN THE CHART → buy / lock in / sell → clear a layer → intermission → next layer → through to a run ending (win or margin call).
 2. Confirm no red errors in the Console at any point during that run.
-3. Run the core test suite (`cd Tools/tests && dotnet run`) — all 1178 must still pass.
+3. Core tests already re-run by Malfoy after the merge: **PASS 1178 / FAIL 0**. If dotnet is available on the MacBook, run them there too (`cd Tools/tests && dotnet run`) as a second check.
 4. Optional: delete the duplicate nested `Exit-Liquidity-Unity/` folder noted above.
 
 **Acceptance criteria:**
-- Pressing Play shows the title screen: "EXIT LIQUIDITY", how-to-play text, START RUN button, top-runs board. **✅ confirmed 2026-12-01.**
+- Pressing Play shows the title screen: "EXIT LIQUIDITY", how-to-play text, START RUN button, top-runs board. **✅ confirmed by cc 2026-12-01; Dom's own confirmation still pending.**
 - START RUN → layer intro overlay → OPEN THE CHART → the full HUD (score row, chart with candles, news wire, BUY / LOCK / SELL buttons) renders and a full classic run is playable (buy, lock in, clear a layer, see the intermission). — not yet verified end-to-end.
 - No red errors in the Console during a full run. — clean through the title screen; full-run check still pending.
-- Core tests still pass 1178/1178. — not yet re-run against this change.
+- Core tests still pass 1178/1178. — **✅ re-run by Malfoy after the merge, 1178/1178.**
 
 ## Update (2026-11-29 ~08:30 AST) — screenshot evidence, read before diagnosing
 - Malfoy re-examined Dom's 8:54 PM screenshot (`Screen_Shot_2026-11-28_at_8.54.32_PM.png`) at full resolution. What it shows: the dark-green Background fills the whole Game view, and the top bar renders correctly — "LAYER 8", "$WAGMI", MENU button — in a narrow, correctly centred column at the top. Nothing else renders: no score row, no chart panel, no news wire, no BUY / LOCK / SELL buttons, and no title overlay (which should be a near-opaque dark panel covering the column with "EXIT LIQUIDITY" + START RUN).
@@ -52,7 +50,32 @@ The title screen render is confirmed fixed (see Status). What's left to close th
 - Fastest arbiter, still: open the Console tab and read the first red error + top stack frame — it names the exact line. Then expand Canvas > Root in the Hierarchy and list which children exist: if Root stops after the top-bar Panel (plus the 8px timer panel), that confirms the abort point.
 - If you already pushed a fix for this, ignore this update.
 
-## Next up (after this fix)
+## Next up — SUPER PREMIUM polish (Dom's direction, Dec 4, 2026)
+Dom wants the game to feel **super premium**. Not more features, not new modes — the same game, but polished until it feels like a real product. This is the brief. Do it after the full classic run is verified (Current task above), so you are polishing a working game, not a broken one. The title-screen prompt (1) can start in parallel, since the title screen is confirmed working.
+
+**The vibe to aim for:** a high-end trading terminal. Dark, precise, confident. Bloomberg terminal meets a polished indie game. Nothing flashy, nothing cluttered. Every element earns its place. If it looks like a placeholder, it is not done.
+
+**Design system (define once, use everywhere):**
+- Palette: dark green-black background (already there). Green for up / profit. Red for down / loss. Gold / amber for "KEPT" carry-over and premium accents only. White / eggshell for primary text. Muted gray-green for secondary text. No other colors.
+- Typography: one clean font family, clear hierarchy — big for the title and layer number, medium for scores, small for labels. Consistent sizes across screens. No tiny unreadable text.
+- Spacing: generous, consistent padding. Nothing cramped. Elements breathe.
+- Motion: fast and subtle. Fades / slides at 0.15–0.25s. Never slow, never bouncy.
+
+**The prompts, in order:**
+1. **Title screen.** Make it feel like a real game title screen, not a prototype. Big "EXIT LIQUIDITY" wordmark, clean tagline, how-to-play text that reads in seconds, a START RUN button that feels good to press, top-runs board laid out cleanly. The title overlay should be a near-opaque dark panel that owns the screen.
+2. **HUD polish.** Top bar, score row, news wire: consistent spacing, typography, and colors. Everything aligned, everything readable at a glance. The score row should make the player's state obvious (bank, layer, position) without hunting.
+3. **Buttons with states.** BUY / LOCK / SELL (and START RUN, MENU) need clear enabled / disabled / pressed states, and press feedback — a subtle scale or color shift on press, so every tap feels answered. No dead clicks, no button that looks clickable when it is not.
+4. **Transitions.** Smooth fades between title → layer intro → chart → intermission → end screens. No abrupt cuts. Fast (0.15–0.25s), consistent.
+5. **Chart polish.** Candles crisp and readable, smooth updates as new candles form, clear green / red. The chart is the heart of the game — it should look sharp.
+6. **Sound check.** Beeps and tones should match the action (buy, lock, sell, layer clear, win, margin call). AudioListener is on the Main Camera; confirm sounds are audible in Play Mode after a pull + re-run of Setup Main Scene.
+
+**Rules for this pass:**
+- Polish only. Do not add modes, features, or mechanics. Do not change game logic or the core.
+- Keep every change small and commit after each prompt, so a bad polish step can be reverted without losing the rest.
+- After each prompt, update the Status section with what changed and what Dom should look at in Play Mode.
+- Core tests must still pass 1178/1178 after the whole pass (Malfoy re-runs on his side).
+
+## After the polish
 - Perps + prediction UI glue (setup screens, HUDs, end screens, title buttons) — core is done, UI is missing.
-- Dom's playtest feedback on feel/controls/pacing/look — title screen now works, so playtesting can actually start.
+- Dom's playtest feedback on feel / controls / pacing / look.
 - Fellowship package: 2–3 min gameplay video, playable build, roadmap, vision/goals statement (Malfoy assembles after the playtest).
