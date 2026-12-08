@@ -21,6 +21,16 @@
 - The web game is a separate repo — don't touch it from here.
 - Fellowship deadline is Dec 18, 2026, 5pm ET. Phase 0 goal: a playable classic vertical slice + gameplay video.
 
+## Product vision — the complete direction (decided by Dom, Dec 3, 2026)
+This is direction, not a task. Read it so your work points the right way. **Do not start any web3 build work from this section** — no Privy, token, pass, or contract work. The current work is unchanged: verify the classic run, then the super-premium polish, then perps/prediction UI glue, then the Fellowship package. The phases below come after the Fellowship.
+
+- **The goal:** Exit Liquidity goes full web3 with the Unity engine — the best web3 roguelite out there. Steam is secondary / optional, not the home.
+- **The model (Fableborne route):** a free-to-play native Unity app on iOS and Android, plus a super premium WebGL webapp as the home base. Crypto is hidden: players log in with email through Privy, no wallet or seed phrase needed to play. ERC-8426 passes live on Robinhood Chain and also sit in Apple Wallet / Google Wallet through Pocket Wallet. Dual economy: fiat in-app purchases inside the app (stores take 30%), and a token-only webshop outside the app with a bonus for paying in the token, skipping the 30%. Timed seasons with leaderboards and a prize pool.
+- **Telegram is a funnel only.** A bot and a light Mini App for onboarding, referrals, and leaderboards that point players to the full game. Telegram forces TON exclusively, so the Robinhood / ERC-8426 stack cannot live inside Telegram.
+- **What stays the same:** the mechanics are Exit Liquidity's own — roguelite trading, 45-second sessions, 8 layers, escape to reality. Perps and prediction modes. Unity is the engine, one codebase.
+- **Open, not decided:** whether the game gets its own token. Do not assume one. Pass model (sold, earned, or both), season length, and prize pool split are also Dom's call, not decided yet.
+- **Security (standing rule from Dom, Nov 17, 2026):** iron-gated. Validate inputs, never trust client-side data for anything authoritative, no secrets in code, no keys held, no real transactions without approval. Nothing ships, lists, or sells without Dom's say-so.
+
 ## Status (2026-12-04, updated by Malfoy)
 - **Green-screen bug is FIXED and MERGED to `main`** (merge `8192660`, Dec 4). Malfoy reviewed cc's fix, merged `claude/bold-mayer-ca1k0k`, and re-ran the core test suite on his side: **PASS 1178 / FAIL 0**. The fix only touched `Assets/Scripts/Unity/UiBootstrapper.cs` and `Assets/Scripts/Unity/GameManager.cs` — `Assets/Scripts/Core` untouched.
   - Root cause (cc, confirmed): `UiBootstrapper.MakeButton()` put an `Image` and the label `Text` on the same GameObject. Both are `Graphic`-derived components sharing one `CanvasRenderer`, so they fought over its mesh and `Build()` never completed. Fix: the label is now a child GameObject. A try/catch around `_ui.Build(this)` in `GameManager.Awake()` now logs any future `Build()` exception clearly before rethrowing — no more silent abort.
