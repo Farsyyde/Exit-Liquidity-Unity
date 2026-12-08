@@ -132,11 +132,12 @@ namespace ExitLiquidity.Unity
 
             // Overlays (children of the 480px column so modals stay centered)
             TitleOverlay = MakeOverlay(_root, "TitleOverlay");
-            var tTitle = MakeText(TitleOverlay.transform, "EXIT\nLIQUIDITY", 56, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 80), new Vector2(480, 160));
-            MakeText(TitleOverlay.transform, "TRADE THE CHARTS. ESCAPE THE SIMULATION.\n8 LAYERS. 45-SECOND RUNS.", 18, Palette.Gold, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 60));
-            MakeText(TitleOverlay.transform, "HOW TO PLAY: BUY ALL IN goes long, SELL ALL OUT closes it.\nHit the equity target before the clock runs out, then LOCK IN\nto clear the layer. Escape all 8 layers.", 16, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 350), new Vector2(480, 90));
-            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(140, 480), new Vector2(200, 56), Palette.Up, gm.OnStartRun);
-            TitleBoardText = MakeText(TitleOverlay.transform, "", 15, Palette.Dim, TextAnchor.UpperCenter, new Vector2(0, 580), new Vector2(480, 200));
+            MakeText(TitleOverlay.transform, "EXIT\nLIQUIDITY", 64, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 70), new Vector2(480, 170), FontStyle.Bold);
+            MakeText(TitleOverlay.transform, "TRADE THE CHARTS. ESCAPE THE SIMULATION.", 17, Palette.Gold, TextAnchor.MiddleCenter, new Vector2(0, 258), new Vector2(480, 26));
+            MakeText(TitleOverlay.transform, "8 LAYERS · 45-SECOND RUNS", 14, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, 286), new Vector2(480, 22));
+            MakeText(TitleOverlay.transform, "BUY ALL IN to go long. SELL ALL OUT to close.\nHit the equity target before time runs out, then LOCK IN.\nEscape all 8 layers.", 16, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 340), new Vector2(480, 90));
+            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(130, 460), new Vector2(220, 60), Palette.Up, gm.OnStartRun, 23, FontStyle.Bold);
+            TitleBoardText = MakeText(TitleOverlay.transform, "", 15, Palette.Dim, TextAnchor.UpperCenter, new Vector2(0, 560), new Vector2(480, 220));
 
             IntroOverlay = MakeOverlay(_root, "IntroOverlay");
             IntroTitleText = MakeText(IntroOverlay.transform, "", 34, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
@@ -213,17 +214,20 @@ namespace ExitLiquidity.Unity
         {
             HideOverlays();
             TitleOverlay.SetActive(true);
+            string t = "TOP RUNS ON THIS DEVICE\n\n";
             if (board.Count == 0)
             {
-                TitleBoardText.text = "TOP RUNS ON THIS DEVICE\nNo runs yet. Be the first to escape.";
+                t += "No runs yet. Be the first to escape.";
             }
             else
             {
-                string t = "TOP RUNS ON THIS DEVICE\n";
                 for (int i = 0; i < board.Count; i++)
-                    t += "#" + (i + 1) + (board[i].won ? " ESCAPED" : "") + "  " + board[i].layers + " of 8 · " + Core.Money.Format(board[i].bank) + "\n";
-                TitleBoardText.text = t;
+                {
+                    var b = board[i];
+                    t += "#" + (i + 1) + "  " + b.layers + "/8" + (b.won ? " ESCAPED" : "") + "  ·  " + Core.Money.Format(b.bank) + "\n";
+                }
             }
+            TitleBoardText.text = t;
         }
 
         public void ShowIntro(LevelDef def, double start, double target, int layerNumber, string chips, int seconds)
@@ -277,7 +281,7 @@ namespace ExitLiquidity.Unity
             return go;
         }
 
-        private Text MakeText(Transform parent, string content, int size, Color color, TextAnchor anchor, Vector2 pos, Vector2 sizeDelta)
+        private Text MakeText(Transform parent, string content, int size, Color color, TextAnchor anchor, Vector2 pos, Vector2 sizeDelta, FontStyle style = FontStyle.Normal)
         {
             var go = new GameObject("Text");
             go.transform.SetParent(parent, false);
@@ -285,6 +289,7 @@ namespace ExitLiquidity.Unity
             t.font = Font;
             t.text = content;
             t.fontSize = size;
+            t.fontStyle = style;
             t.color = color;
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -305,7 +310,7 @@ namespace ExitLiquidity.Unity
             return MakeText(parent, value, 22, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x + 8, 22), new Vector2(150, 30));
         }
 
-        private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick)
+        private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, int fontSize = 20, FontStyle style = FontStyle.Normal)
         {
             var go = new GameObject("Button");
             go.transform.SetParent(parent, false);
@@ -328,7 +333,8 @@ namespace ExitLiquidity.Unity
             var t = labelGo.AddComponent<Text>();
             t.font = Font;
             t.text = label;
-            t.fontSize = 20;
+            t.fontSize = fontSize;
+            t.fontStyle = style;
             t.color = Palette.Ink;
             t.alignment = TextAnchor.MiddleCenter;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -342,7 +348,7 @@ namespace ExitLiquidity.Unity
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.05f, 0.07f, 0.08f, 0.92f);
+            img.color = Palette.Overlay;
             Stretch(img.rectTransform);
             go.SetActive(false);
             return go;

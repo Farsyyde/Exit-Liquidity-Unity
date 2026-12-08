@@ -19,11 +19,22 @@ namespace ExitLiquidity.Unity
         public static readonly Color Curse = Hex("b06cff");
         public static readonly Color Dim = Hex("8a94ad");
 
+        // Modal overlays (title / intro / intermission / end): darker than the
+        // felt background, near-opaque, so the overlay reads as owning the screen.
+        public static readonly Color Overlay = HexA("0a1210", 0.94f);
+
         public static Color Hex(string hex)
         {
             Color c;
             if (ColorUtility.TryParseHtmlString("#" + hex, out c)) return c;
             return Color.white;
+        }
+
+        public static Color HexA(string hex, float alpha)
+        {
+            var c = Hex(hex);
+            c.a = alpha;
+            return c;
         }
     }
 }
