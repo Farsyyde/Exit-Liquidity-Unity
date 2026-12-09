@@ -69,12 +69,14 @@ namespace ExitLiquidity.Unity
             float cw = pw / VisibleCandles;
             System.Func<double, float> y = v => (float)(top + (hi - v) / (hi - lo) * (h - top - bot));
 
-            // grid lines
+            // grid lines — faint cream, matching the design system (no
+            // off-palette colors even for chrome this subtle).
+            Color gridColor = Palette.HexA("efe6cf", 0.1f);
             for (int g = 1; g <= 3; g++)
             {
                 double v = lo + (hi - lo) * g / 4;
                 float yy = y(v);
-                Quad(vh, 0, yy - 0.5f, pw, 1, new Color(0.54f, 0.58f, 0.68f, 0.14f));
+                Quad(vh, 0, yy - 0.5f, pw, 1, gridColor);
             }
 
             float x0 = pw - cs.Count * cw;

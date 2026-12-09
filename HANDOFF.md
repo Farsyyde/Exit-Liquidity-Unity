@@ -41,6 +41,13 @@ This is direction, not a task. Read it so your work points the right way. **Do n
 - **What Dom should look at in Play Mode:** press Play, start a run, and check the HUD at a glance — top bar (LAYER / ticker+price / MENU), the thin timer bar, and the score row (EQUITY / TARGET / STREAK MULT / countdown) should all look like one cohesive dark-green panel, nothing overlapping or off-color (no blue-grey anywhere). Confirm the countdown number doesn't collide with the Streak Mult value as the run progresses.
 - Mac Remote Control bridge is disconnected again (`claude remote-control` process stopped) — this polish pass is code-only and unverified visually; still waiting on a reconnect or Dom's own playtest for both this and Task #1 (full-run verification) below.
 
+## Status (2026-12-09, updated by cc) — Polish 5: chart
+- **Polish 5: chart grid color done, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Change is in `Assets/Scripts/Unity/CandleChart.cs` only, polish-only, Core untouched.
+  - The grid lines were drawn in a hardcoded off-palette blue-grey, same leftover issue fixed in the HUD panels (Polish 2). Now a faint cream at 10% alpha, in line with the design system.
+  - Reviewed the rest of `CandleChart.cs` against the brief ("candles crisp and readable, smooth updates, clear green/red"): candle wicks are a fixed crisp 1px, bodies have a sane minimum width/height so doji candles stay visible, the view range already eases smoothly (`_vlo`/`_vhi` lerp 18%/frame) as new candles form, and up/down color already uses the on-palette `Palette.Up`/`Palette.Down`. Didn't find anything else worth changing without adding scope the brief didn't ask for (e.g. a price-gutter label would be a new element, not a polish fix to what's there).
+- **What Dom should look at in Play Mode:** the three horizontal grid lines behind the candles should now read as a faint cream tint, not a blue-grey one — subtle, but should match the rest of the dark-green HUD rather than standing out.
+- Mac bridge still disconnected — unverified visually, same as the entries below.
+
 ## Status (2026-12-09, updated by cc) — Polish 4: transitions
 - **Polish 4: overlay fades done, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Change is in `Assets/Scripts/Unity/UiBootstrapper.cs` only, polish-only, Core untouched.
   - Each overlay (Title/Intro/Intermission/End) now has a `CanvasGroup` and fades in over 0.2s when shown (`ShowOverlay`), instead of popping in via `SetActive`.
