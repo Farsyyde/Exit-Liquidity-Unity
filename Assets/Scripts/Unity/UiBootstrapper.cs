@@ -82,8 +82,8 @@ namespace ExitLiquidity.Unity
             float y = 0; // cursor from top
             // Top bar
             var topBar = Panel(root.transform, 0, y, 480, 44, Palette.Felt);
-            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(200, 44));
-            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(140, 0), new Vector2(200, 44));
+            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(165, 44), FontStyle.Bold);
+            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(180, 0), new Vector2(225, 44), FontStyle.Bold);
             MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(420, 4), new Vector2(52, 36), Palette.PanelEdge, gm.OnMenu);
             y += 44;
             // Timer bar
@@ -95,12 +95,13 @@ namespace ExitLiquidity.Unity
             tfRt.anchorMin = new Vector2(0, 0); tfRt.anchorMax = new Vector2(0, 1);
             tfRt.offsetMin = Vector2.zero; tfRt.offsetMax = new Vector2(480, 0);
             y += 8;
-            // Score row
-            var score = Panel(root.transform, 0, y, 480, 56, Palette.Felt2);
-            EquityText = ScoreCell(score.transform, 0, "EQUITY", "$100.00");
-            TargetText = ScoreCell(score.transform, 1, "TARGET", "$125.00");
-            MultText = ScoreCell(score.transform, 2, "STREAK MULT", "x1.0");
-            TimerText = MakeText(score.transform, "45s", 16, Palette.Dim, TextAnchor.MiddleRight, new Vector2(380, 0), new Vector2(92, 56));
+            // Score row — a distinct elevated surface so bank/target/streak/timer
+            // read as one glanceable block, not more background.
+            var score = Panel(root.transform, 0, y, 480, 56, Palette.Panel);
+            EquityText = ScoreCell(score.transform, 8, 112, "EQUITY", "$100.00");
+            TargetText = ScoreCell(score.transform, 128, 112, "TARGET", "$125.00");
+            MultText = ScoreCell(score.transform, 248, 100, "STREAK MULT", "x1.0");
+            TimerText = MakeText(score.transform, "45s", 20, Palette.Dim, TextAnchor.MiddleRight, new Vector2(356, 12), new Vector2(116, 32), FontStyle.Bold);
             y += 56;
             // Chart
             var chartPanel = Panel(root.transform, 0, y, 480, 300, Palette.Panel);
@@ -303,11 +304,10 @@ namespace ExitLiquidity.Unity
             return t;
         }
 
-        private Text ScoreCell(Transform parent, int index, string label, string value)
+        private Text ScoreCell(Transform parent, float x, float width, string label, string value)
         {
-            float x = index * 160;
-            MakeText(parent, label, 12, Palette.Dim, TextAnchor.UpperLeft, new Vector2(x + 8, 4), new Vector2(150, 18));
-            return MakeText(parent, value, 22, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x + 8, 22), new Vector2(150, 30));
+            MakeText(parent, label, 12, Palette.Dim, TextAnchor.UpperLeft, new Vector2(x, 4), new Vector2(width, 18));
+            return MakeText(parent, value, 22, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x, 22), new Vector2(width, 30), FontStyle.Bold);
         }
 
         private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, int fontSize = 20, FontStyle style = FontStyle.Normal)
