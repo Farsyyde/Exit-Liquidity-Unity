@@ -116,7 +116,11 @@ namespace ExitLiquidity.Unity
 
         public void OnLock()
         {
-            if (_session.CanLockIn()) _session.PressLock();
+            if (_session.CanLockIn())
+            {
+                _session.PressLock();
+                _audio.LockSound();
+            }
         }
 
         public void OnContinue()

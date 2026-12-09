@@ -41,6 +41,13 @@ This is direction, not a task. Read it so your work points the right way. **Do n
 - **What Dom should look at in Play Mode:** press Play, start a run, and check the HUD at a glance — top bar (LAYER / ticker+price / MENU), the thin timer bar, and the score row (EQUITY / TARGET / STREAK MULT / countdown) should all look like one cohesive dark-green panel, nothing overlapping or off-color (no blue-grey anywhere). Confirm the countdown number doesn't collide with the Streak Mult value as the run progresses.
 - Mac Remote Control bridge is disconnected again (`claude remote-control` process stopped) — this polish pass is code-only and unverified visually; still waiting on a reconnect or Dom's own playtest for both this and Task #1 (full-run verification) below.
 
+## Status (2026-12-09, updated by cc) — Polish 6: sound
+- **Polish 6: lock sound added, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Changes in `Assets/Scripts/Unity/AudioController.cs` and `Assets/Scripts/Unity/GameManager.cs`, polish-only, Core untouched. **This is now the last of the 6 SUPER PREMIUM polish prompts — all pushed to the branch, none yet merged or visually confirmed.**
+  - Checked every action the brief names (buy, lock, sell, layer clear, win, margin call) against what actually plays a sound. Five of six already did. **LOCK IN had no sound at all** — `OnLock()` called `_session.PressLock()` with no audio feedback, the one real gap. Added `AudioController.LockSound()` (a single confident 740Hz/0.08s beep, distinct from Buy/Sell/Tick's frequencies) and call it from `OnLock()` right alongside the existing successful-lock path.
+  - `AudioListener` setup in `ProjectSetup.cs` already looks correct (on Main Camera) — not a code gap, just needs Dom's Play-Mode confirmation per the brief, same as before.
+- **What Dom should look at in Play Mode:** tap LOCK IN when it's available and confirm you now hear a distinct short beep (previously: silence). Also do the general audibility check the brief asks for (buy/sell/headline/tick/clear/win/lose tones all audible).
+- Mac bridge still disconnected — unverified visually, same as the entries below. **All 6 SUPER PREMIUM polish prompts are now pushed; next step is Dom's playtest/review (or a reconnected Mac bridge) before this goes further.**
+
 ## Status (2026-12-09, updated by cc) — Polish 5: chart
 - **Polish 5: chart grid color done, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Change is in `Assets/Scripts/Unity/CandleChart.cs` only, polish-only, Core untouched.
   - The grid lines were drawn in a hardcoded off-palette blue-grey, same leftover issue fixed in the HUD panels (Polish 2). Now a faint cream at 10% alpha, in line with the design system.

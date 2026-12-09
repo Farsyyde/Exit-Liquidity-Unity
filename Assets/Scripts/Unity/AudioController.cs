@@ -45,6 +45,7 @@ namespace ExitLiquidity.Unity
 
         public void BuySound() { Beep(520, 0.07f); }
         public void SellSound() { Beep(300, 0.07f); }
+        public void LockSound() { Beep(740, 0.08f); }
         public void HeadlineSound(bool rug) { Beep(rug ? 180 : 880, 0.05f, false, 0.04f); }
         public void TickSound() { Beep(660, 0.04f); }
         public void WinSound(int streak)
