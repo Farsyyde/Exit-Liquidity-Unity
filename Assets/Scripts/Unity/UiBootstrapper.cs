@@ -3,6 +3,7 @@
 // HUD, candlestick chart, news wire, BUY / LOCK / SELL buttons, and overlays
 // for title / layer intro / layer cleared / run end.
 // Font: the built-in legacy runtime font (no font assets needed for Phase 0).
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,8 @@ namespace ExitLiquidity.Unity
         private Font _font;
         private Transform _root;
         private float _popTimer;
+        private Coroutine _overlayFade;
+        private const float OverlayFadeSeconds = 0.2f;
 
         // Every button shares these: tint toward white on hover, darken on
         // press (tap feedback), wash out + fade when not interactable (so a
@@ -217,18 +220,61 @@ namespace ExitLiquidity.Unity
             NewsText.color = fake ? Palette.Gold : Palette.Cream;
         }
 
+        // Instantly hides every overlay except `except` (used when a new
+        // overlay is about to fade in — no point fading out something that's
+        // immediately covered). Pass null to hide all.
+        private void HideOverlaysExcept(GameObject except)
+        {
+            if (TitleOverlay != except) TitleOverlay.SetActive(false);
+            if (IntroOverlay != except) IntroOverlay.SetActive(false);
+            if (IntermissionOverlay != except) IntermissionOverlay.SetActive(false);
+            if (EndOverlay != except) EndOverlay.SetActive(false);
+        }
+
+        private void ShowOverlay(GameObject overlay)
+        {
+            if (_overlayFade != null) { StopCoroutine(_overlayFade); _overlayFade = null; }
+            HideOverlaysExcept(overlay);
+            overlay.SetActive(true);
+            var cg = overlay.GetComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            _overlayFade = StartCoroutine(FadeCanvasGroup(cg, 0f, 1f, null));
+        }
+
+        // Fades out whichever overlay is currently showing, then deactivates
+        // it — used when dismissing an overlay with no replacement (e.g.
+        // "OPEN THE CHART" revealing the HUD underneath).
         public void HideOverlays()
         {
-            TitleOverlay.SetActive(false);
-            IntroOverlay.SetActive(false);
-            IntermissionOverlay.SetActive(false);
-            EndOverlay.SetActive(false);
+            if (_overlayFade != null) { StopCoroutine(_overlayFade); _overlayFade = null; }
+            GameObject active = TitleOverlay.activeSelf ? TitleOverlay
+                : IntroOverlay.activeSelf ? IntroOverlay
+                : IntermissionOverlay.activeSelf ? IntermissionOverlay
+                : EndOverlay.activeSelf ? EndOverlay
+                : null;
+            if (active == null) return;
+            var cg = active.GetComponent<CanvasGroup>();
+            _overlayFade = StartCoroutine(FadeCanvasGroup(cg, cg.alpha, 0f, () => active.SetActive(false)));
+        }
+
+        private IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, System.Action onComplete)
+        {
+            float t = 0f;
+            cg.alpha = from;
+            while (t < OverlayFadeSeconds)
+            {
+                t += Time.unscaledDeltaTime;
+                cg.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(t / OverlayFadeSeconds));
+                yield return null;
+            }
+            cg.alpha = to;
+            onComplete?.Invoke();
+            _overlayFade = null;
         }
 
         public void ShowTitle(List<BoardEntry> board)
         {
-            HideOverlays();
-            TitleOverlay.SetActive(true);
+            ShowOverlay(TitleOverlay);
             string t = "TOP RUNS ON THIS DEVICE\n\n";
             if (board.Count == 0)
             {
@@ -247,23 +293,20 @@ namespace ExitLiquidity.Unity
 
         public void ShowIntro(LevelDef def, double start, double target, int layerNumber, string chips, int seconds)
         {
-            HideOverlays();
-            IntroOverlay.SetActive(true);
+            ShowOverlay(IntroOverlay);
             IntroTitleText.text = "LAYER " + layerNumber + " OF 8 · " + def.Ticker + "\n" + def.DisplayName;
             IntroBodyText.text = def.Lore + "\n\n" + chips + "\nTurn " + Core.Money.Format(start) + " into " + Core.Money.Format(target) + " in " + seconds + " seconds.";
         }
 
         public void ShowIntermission(LevelClearedEvent e, int credits)
         {
-            HideOverlays();
-            IntermissionOverlay.SetActive(true);
+            ShowOverlay(IntermissionOverlay);
             IntermissionText.text = "LAYER " + (8 - e.LevelIndex) + " CLEARED\n\nBank " + Core.Money.Format(e.Bank) + " against a " + Core.Money.Format(e.Target) + " target.\nAlpha earned: +" + e.CreditsEarned + " (total " + credits + ").";
         }
 
         public void ShowEnd(RunEndedEvent e, int rank)
         {
-            HideOverlays();
-            EndOverlay.SetActive(true);
+            ShowOverlay(EndOverlay);
             EndTitleText.text = e.Won ? "ESCAPED" : "MARGIN CALLED";
             EndBodyText.text = (e.Won ? "You escaped all 8 layers. The terminal resets. So do you." : "The terminal resets. So do you.")
                 + "\n\nLayers cleared: " + e.LayersCleared + " of 8\nFinal bankroll: " + Core.Money.Format(e.Bank)
@@ -366,6 +409,7 @@ namespace ExitLiquidity.Unity
             var img = go.AddComponent<Image>();
             img.color = Palette.Overlay;
             Stretch(img.rectTransform);
+            go.AddComponent<CanvasGroup>();
             go.SetActive(false);
             return go;
         }

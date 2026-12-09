@@ -41,6 +41,14 @@ This is direction, not a task. Read it so your work points the right way. **Do n
 - **What Dom should look at in Play Mode:** press Play, start a run, and check the HUD at a glance — top bar (LAYER / ticker+price / MENU), the thin timer bar, and the score row (EQUITY / TARGET / STREAK MULT / countdown) should all look like one cohesive dark-green panel, nothing overlapping or off-color (no blue-grey anywhere). Confirm the countdown number doesn't collide with the Streak Mult value as the run progresses.
 - Mac Remote Control bridge is disconnected again (`claude remote-control` process stopped) — this polish pass is code-only and unverified visually; still waiting on a reconnect or Dom's own playtest for both this and Task #1 (full-run verification) below.
 
+## Status (2026-12-09, updated by cc) — Polish 4: transitions
+- **Polish 4: overlay fades done, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Change is in `Assets/Scripts/Unity/UiBootstrapper.cs` only, polish-only, Core untouched.
+  - Each overlay (Title/Intro/Intermission/End) now has a `CanvasGroup` and fades in over 0.2s when shown (`ShowOverlay`), instead of popping in via `SetActive`.
+  - `HideOverlays()` — called standalone when "OPEN THE CHART" dismisses the intro overlay to reveal the live chart/HUD underneath — now fades the active overlay out over 0.2s before deactivating it, instead of an instant cut. This is the one case where an overlay is dismissed with no replacement overlay following it.
+  - When one overlay replaces another (e.g. Title → Intro), the old one is hidden instantly and the new one fades in — avoids a more complex crossfade for a change this small, while still softening every transition the brief named (title → intro → chart → intermission → end).
+- **What Dom should look at in Play Mode:** every overlay should ease in/out over about 0.2s — no more instant pop/cut, especially noticeable tapping "OPEN THE CHART" (intro fades away to reveal the chart) and at run start/end.
+- Mac bridge still disconnected — unverified visually, same as the entries below.
+
 ## Status (2026-12-09, updated by cc) — Polish 3: buttons
 - **Polish 3: button states done, pushed to `claude/bold-mayer-ca1k0k`** (not yet merged). Change is in `Assets/Scripts/Unity/UiBootstrapper.cs` only, polish-only, Core untouched.
   - Every button built by `MakeButton` was missing `targetGraphic`, so Unity's built-in press/disabled tinting was silently doing nothing — BUY/SELL looked identical whether `interactable` was true or false. All buttons now wire `targetGraphic` + a shared `ColorBlock`: subtle brighten on hover, darken on press (tap feedback), and a washed-out/faded tint when disabled, all over a quick 0.08s fade.
