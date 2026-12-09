@@ -25,6 +25,21 @@ namespace ExitLiquidity.Unity
         private Transform _root;
         private float _popTimer;
 
+        // Every button shares these: tint toward white on hover, darken on
+        // press (tap feedback), wash out + fade when not interactable (so a
+        // disabled button never looks clickable). Quick 0.08s so taps feel
+        // answered immediately.
+        private static readonly ColorBlock ButtonColors = new ColorBlock
+        {
+            normalColor = Color.white,
+            highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+            pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f),
+            selectedColor = Color.white,
+            disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.5f),
+            colorMultiplier = 1f,
+            fadeDuration = 0.08f
+        };
+
         public Font Font
         {
             get
@@ -176,7 +191,6 @@ namespace ExitLiquidity.Unity
                 ? (s.Level.Pos.Dir == 1 ? "LONG " : "SHORT ") + s.Level.Pos.Lev + "x @ " + Core.Money.FormatPrice(s.Level.Pos.Entry)
                 : "";
             LockButton.interactable = s.CanLockIn();
-            LockButton.GetComponent<Image>().color = s.CanLockIn() ? Palette.Gold : Palette.PanelEdge;
             BuyButton.interactable = s.Mode == SessionMode.Playing;
             SellButton.interactable = s.Mode == SessionMode.Playing;
 
@@ -317,6 +331,8 @@ namespace ExitLiquidity.Unity
             var img = go.AddComponent<Image>();
             img.color = bg;
             var btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.colors = ButtonColors;
             btn.onClick.AddListener(onClick);
             var rt = img.rectTransform;
             rt.anchorMin = new Vector2(0, 1);
