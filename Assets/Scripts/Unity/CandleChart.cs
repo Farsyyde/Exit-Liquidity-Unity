@@ -19,6 +19,16 @@ namespace ExitLiquidity.Unity
         private double _price;
         private double _vlo, _vhi;
         private bool _hasView;
+        private int _easedFrame = -1;
+
+        // View-range easing. The web game eased 18% per drawn frame at 60fps;
+        // this is the same feel expressed per second, so the chart glides the
+        // same on a 60Hz or a 120Hz display instead of snapping faster on fast
+        // screens. (1 - 0.82) per frame at 60fps = 1 - exp(-EaseRate / 60).
+        private const double EaseRate = 11.9;
+
+        // Grid hairlines in the palette's secondary-text green, very faint.
+        private static readonly Color GridColor = new Color(Palette.Dim.r, Palette.Dim.g, Palette.Dim.b, 0.12f);
 
         public void SetData(List<Candle> candles, Candle cur, double entry, bool hasPos, double price)
         {
@@ -58,8 +68,14 @@ namespace ExitLiquidity.Unity
             double pad = (hi - lo) * 0.1;
             if (pad <= 0) pad = hi * 0.02;
             lo -= pad; hi += pad;
-            if (!_hasView) { _vlo = lo; _vhi = hi; _hasView = true; }
-            else { _vlo += (lo - _vlo) * 0.18; _vhi += (hi - _vhi) * 0.18; }
+            if (!_hasView) { _vlo = lo; _vhi = hi; _hasView = true; _easedFrame = Time.frameCount; }
+            else if (Time.frameCount != _easedFrame)
+            {
+                // Ease once per frame even if the mesh is rebuilt twice.
+                _easedFrame = Time.frameCount;
+                double k = 1.0 - System.Math.Exp(-EaseRate * Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                _vlo += (lo - _vlo) * k; _vhi += (hi - _vhi) * k;
+            }
             lo = System.Math.Min(_vlo, lo + pad * 0.5);
             hi = System.Math.Max(_vhi, hi - pad * 0.5);
 
@@ -69,14 +85,12 @@ namespace ExitLiquidity.Unity
             float cw = pw / VisibleCandles;
             System.Func<double, float> y = v => (float)(top + (hi - v) / (hi - lo) * (h - top - bot));
 
-            // grid lines — faint cream, matching the design system (no
-            // off-palette colors even for chrome this subtle).
-            Color gridColor = Palette.HexA("efe6cf", 0.1f);
+            // grid lines
             for (int g = 1; g <= 3; g++)
             {
                 double v = lo + (hi - lo) * g / 4;
                 float yy = y(v);
-                Quad(vh, 0, yy - 0.5f, pw, 1, gridColor);
+                Quad(vh, 0, yy - 0.5f, pw, 1, GridColor);
             }
 
             float x0 = pw - cs.Count * cw;
