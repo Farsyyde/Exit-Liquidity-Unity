@@ -203,16 +203,16 @@ namespace ExitLiquidity.Unity
 
         public void HideOverlays()
         {
-            TitleOverlay.SetActive(false);
-            IntroOverlay.SetActive(false);
-            IntermissionOverlay.SetActive(false);
-            EndOverlay.SetActive(false);
+            Fader(TitleOverlay).Hide();
+            Fader(IntroOverlay).Hide();
+            Fader(IntermissionOverlay).Hide();
+            Fader(EndOverlay).Hide();
         }
 
         public void ShowTitle(List<BoardEntry> board)
         {
             HideOverlays();
-            TitleOverlay.SetActive(true);
+            Fader(TitleOverlay).Show();
             if (board.Count == 0)
             {
                 TitleBoardText.text = "TOP RUNS ON THIS DEVICE\nNo runs yet. Be the first to escape.";
@@ -229,7 +229,7 @@ namespace ExitLiquidity.Unity
         public void ShowIntro(LevelDef def, double start, double target, int layerNumber, string chips, int seconds)
         {
             HideOverlays();
-            IntroOverlay.SetActive(true);
+            Fader(IntroOverlay).Show();
             IntroTitleText.text = "LAYER " + layerNumber + " OF 8 · " + def.Ticker + "\n" + def.DisplayName;
             IntroBodyText.text = def.Lore + "\n\n" + chips + "\nTurn " + Core.Money.Format(start) + " into " + Core.Money.Format(target) + " in " + seconds + " seconds.";
         }
@@ -237,14 +237,14 @@ namespace ExitLiquidity.Unity
         public void ShowIntermission(LevelClearedEvent e, int credits)
         {
             HideOverlays();
-            IntermissionOverlay.SetActive(true);
+            Fader(IntermissionOverlay).Show();
             IntermissionText.text = "LAYER " + (8 - e.LevelIndex) + " CLEARED\n\nBank " + Core.Money.Format(e.Bank) + " against a " + Core.Money.Format(e.Target) + " target.\nAlpha earned: +" + e.CreditsEarned + " (total " + credits + ").";
         }
 
         public void ShowEnd(RunEndedEvent e, int rank)
         {
             HideOverlays();
-            EndOverlay.SetActive(true);
+            Fader(EndOverlay).Show();
             EndTitleText.text = e.Won ? "ESCAPED" : "MARGIN CALLED";
             EndBodyText.text = (e.Won ? "You escaped all 8 layers. The terminal resets. So do you." : "The terminal resets. So do you.")
                 + "\n\nLayers cleared: " + e.LayersCleared + " of 8\nFinal bankroll: " + Core.Money.Format(e.Bank)
@@ -344,8 +344,14 @@ namespace ExitLiquidity.Unity
             var img = go.AddComponent<Image>();
             img.color = new Color(0.05f, 0.07f, 0.08f, 0.92f);
             Stretch(img.rectTransform);
-            go.SetActive(false);
+            go.AddComponent<CanvasGroup>();
+            go.AddComponent<OverlayFader>().HideImmediate();
             return go;
+        }
+
+        private static OverlayFader Fader(GameObject overlay)
+        {
+            return overlay.GetComponent<OverlayFader>();
         }
     }
 }
