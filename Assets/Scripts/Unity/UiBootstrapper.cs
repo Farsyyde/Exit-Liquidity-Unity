@@ -28,21 +28,6 @@ namespace ExitLiquidity.Unity
         private Coroutine _overlayFade;
         private const float OverlayFadeSeconds = 0.2f;
 
-        // Every button shares these: tint toward white on hover, darken on
-        // press (tap feedback), wash out + fade when not interactable (so a
-        // disabled button never looks clickable). Quick 0.08s so taps feel
-        // answered immediately.
-        private static readonly ColorBlock ButtonColors = new ColorBlock
-        {
-            normalColor = Color.white,
-            highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
-            pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f),
-            selectedColor = Color.white,
-            disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.5f),
-            colorMultiplier = 1f,
-            fadeDuration = 0.08f
-        };
-
         public Font Font
         {
             get
@@ -193,9 +178,13 @@ namespace ExitLiquidity.Unity
             PosText.text = s.Level.Pos != null
                 ? (s.Level.Pos.Dir == 1 ? "LONG " : "SHORT ") + s.Level.Pos.Lev + "x @ " + Core.Money.FormatPrice(s.Level.Pos.Entry)
                 : "";
-            LockButton.interactable = s.CanLockIn();
-            BuyButton.interactable = s.Mode == SessionMode.Playing;
-            SellButton.interactable = s.Mode == SessionMode.Playing;
+            // A button only looks live when pressing it does something:
+            // BUY does nothing while already long, SELL nothing while already short.
+            bool playing = s.Mode == SessionMode.Playing;
+            int dir = s.Level.Pos != null ? s.Level.Pos.Dir : 0;
+            LockButton.interactable = s.CanLockIn(); // ButtonFeel shows the quiet fill when off
+            BuyButton.interactable = playing && dir != 1;
+            SellButton.interactable = playing && dir != -1;
 
             Chart.SetData(s.Level.Candles, s.Level.Cur,
                 s.Level.Pos != null ? s.Level.Pos.Entry : 0, s.Level.Pos != null, s.Market.Price);
@@ -375,13 +364,14 @@ namespace ExitLiquidity.Unity
             img.color = bg;
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.colors = ButtonColors;
             btn.onClick.AddListener(onClick);
             var rt = img.rectTransform;
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(0, 1);
-            rt.pivot = new Vector2(0, 1);
-            rt.anchoredPosition = new Vector2(pos.x, -pos.y); // pos.y = distance from top
+            // Centre pivot so the press scale shrinks toward the middle.
+            // Same on-screen rect as before: pos is still the top-left corner.
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(pos.x + size.x / 2f, -(pos.y + size.y / 2f)); // pos.y = distance from top
             rt.sizeDelta = size;
 
             // Label on a child object: Image and Text are both Graphics and
@@ -394,11 +384,16 @@ namespace ExitLiquidity.Unity
             t.text = label;
             t.fontSize = fontSize;
             t.fontStyle = style;
-            t.color = Palette.Ink;
+            // Dark ink on bright fills, eggshell on the quiet panel fill.
+            Color labelColor = bg == Palette.PanelEdge ? Palette.Cream : Palette.Ink;
+            t.color = labelColor;
             t.alignment = TextAnchor.MiddleCenter;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false; // the fill takes the clicks
             Stretch(t.rectTransform);
+
+            go.AddComponent<ButtonFeel>().Init(btn, img, t, bg, labelColor);
             return btn;
         }
 
