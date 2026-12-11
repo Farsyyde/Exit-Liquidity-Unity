@@ -213,7 +213,6 @@ namespace ExitLiquidity.Unity
             Fader(IntermissionOverlay).Hide();
             Fader(EndOverlay).Hide();
         }
-        }
 
         public void ShowTitle(List<BoardEntry> board)
         {
