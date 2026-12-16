@@ -9,6 +9,12 @@ using ExitLiquidity.Core;
 
 namespace ExitLiquidity.Unity
 {
+    // Declared on the concrete class, not only inherited from Graphic, so every
+    // way of creating a chart gets its CanvasRenderer before any Graphic code
+    // runs. If Graphic touches canvasRenderer before one exists, it can cache a
+    // missing reference and every rebuild after that throws
+    // MissingComponentException, even if a renderer is added later.
+    [RequireComponent(typeof(RectTransform), typeof(CanvasRenderer))]
     public sealed class CandleChart : MaskableGraphic
     {
         private const int VisibleCandles = 46;
