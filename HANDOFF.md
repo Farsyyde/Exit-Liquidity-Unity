@@ -283,3 +283,14 @@ Exit Liquidity translation (our identity, no borrowed assets):
 - Sound: room tone, terminal hum, lighter flick, can crack, glass
   clink, synth blips under it all. Trading for your life should
   sound like a room you cannot leave.
+
+## Music direction Dec 16, 2026 (Dom)
+
+Dom: "some cool music maybe heavy metal but obviously not too loud but
+just enough to instill a slight panic feeling lol".
+
+Synth/looped metal energy, low in the mix: palm-muted chug or driving
+bass pulse that tightens as the 45s timer dies, double-kick feel under
+big swings, silence or room tone on story cards so the captor feels
+close. Panic, not noise: the player should feel hunted, not annoyed.
+No licensed tracks; generate or compose original loops only.
