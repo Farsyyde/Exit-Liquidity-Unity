@@ -2,9 +2,12 @@
 // Story scene cards between layers (Balatro-feel brief, item 3).
 //
 // DRAFT COPY. Written by Claude for Dom to approve or rewrite before it
-// ships. It uses only the layer names and what each layer already does in
-// play (rugs, fake news, the Market Maker); no new lore. Edit the lines
-// here, one per cleared layer; nothing else needs to change.
+// ships. Voice per the Dec 16 vision addendum: the captor talking, short,
+// cold, funny, escalating as the simulation thins toward Layer 0. The
+// captor is never seen or named. Uses only the layer names, what each layer
+// already does in play (rugs, fake news, the Market Maker) and the captor's
+// gifts (cigarettes, whiskey, energy drinks); no new lore beyond that.
+// Edit the lines here, one per cleared layer; nothing else needs to change.
 //
 // Between[i] shows on the layer-cleared card after clearing level index i
 // (Layer 8 - i), and points at the layer the player climbs into next.
@@ -16,19 +19,19 @@ namespace ExitLiquidity.Unity
         public static readonly string[] Between =
         {
             // cleared Layer 8 THE BOTTOM, next Layer 7
-            "One floor up: THE BAGHOLDERS' FLOOR.\nEveryone here is still holding.",
+            "Good. You can count.\nNext: THE BAGHOLDERS' FLOOR. Don't make friends.",
             // cleared Layer 7, next Layer 6
-            "THE CARPET DISTRICT.\nWatch your step. Some floors get pulled.",
+            "THE CARPET DISTRICT.\nThe floor gets pulled sometimes. My favourite part.",
             // cleared Layer 6, next Layer 5
-            "THE ECHO CHAMBER.\nEvery headline sounds true in here.",
+            "THE ECHO CHAMBER.\nEvery headline in there, I wrote.",
             // cleared Layer 5, next Layer 4
-            "THE ACCIDENT.\nThe walls flicker. The simulation is thinning.",
+            "THE ACCIDENT.\nThe walls flicker up here. Have a drink. Keep trading.",
             // cleared Layer 4, next Layer 3
-            "TRUST ME BRO.\nHalf of what you read up here is painted on.",
+            "TRUST ME BRO.\nHalf the news is fake. I won't say which half.",
             // cleared Layer 3, next Layer 2
-            "THE LAST COIN.\nThe simulation is paper-thin. You can hear reality.",
+            "THE LAST COIN.\nYou can hear it now, can't you? Reality. Keep paying.",
             // cleared Layer 2, next Layer 1
-            "THE MARKET MAKER.\nOne layer left. He already knows you're coming.",
+            "THE MARKET MAKER.\nOne toll left. Nobody has paid it yet. Surprise me.",
         };
 
         public static string For(int clearedIndex)
