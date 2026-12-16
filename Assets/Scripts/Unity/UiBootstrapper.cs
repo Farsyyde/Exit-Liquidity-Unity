@@ -107,6 +107,10 @@ namespace ExitLiquidity.Unity
             var chartPanel = Panel(root.transform, 0, y, 480, 300, Palette.Panel);
             var chartGo = new GameObject("Chart");
             chartGo.transform.SetParent(chartPanel.transform, false);
+            // Explicit CanvasRenderer: MaskableGraphic normally requires one,
+            // but in Unity 6 the auto-add did not happen and Play flooded
+            // MissingComponentException (found in Dom's Dec 16 playtest).
+            chartGo.AddComponent<CanvasRenderer>();
             Chart = chartGo.AddComponent<CandleChart>();
             var cRt = Chart.rectTransform;
             cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
