@@ -17,7 +17,8 @@ namespace ExitLiquidity.Unity
         public Text LayerText, PriceText, EquityText, TargetText, MultText, TimerText, NewsText, InfoText, PopText, PosText;
         public Image TimerFill;
         public Button BuyButton, SellButton, LockButton, MenuButton;
-        public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay;
+        public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay, StoryOverlay;
+        public BeatCards Story;
         public Text TitleBoardText, IntroTitleText, IntroBodyText, IntermissionText, EndTitleText, EndBodyText;
         public Button IntroGoButton, IntermissionContinueButton, EndAgainButton, EndTitleButton, TitleStartButton;
 
@@ -141,8 +142,34 @@ namespace ExitLiquidity.Unity
             MakeText(TitleOverlay.transform, "TRADE THE CHARTS. ESCAPE THE SIMULATION.", 17, Palette.Gold, TextAnchor.MiddleCenter, new Vector2(0, 258), new Vector2(480, 26));
             MakeText(TitleOverlay.transform, "8 LAYERS · 45-SECOND RUNS", 14, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, 286), new Vector2(480, 22));
             MakeText(TitleOverlay.transform, "BUY ALL IN to go long. SELL ALL OUT to close.\nHit the equity target before time runs out, then LOCK IN.\nEscape all 8 layers.", 16, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 340), new Vector2(480, 90));
-            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(130, 460), new Vector2(220, 60), Palette.Up, gm.OnStartRun, 23, FontStyle.Bold);
+            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(130, 460), new Vector2(220, 60), Palette.Up, gm.OnStartRunFromTitle, 23, FontStyle.Bold);
             TitleBoardText = MakeText(TitleOverlay.transform, "", 15, Palette.Dim, TextAnchor.UpperCenter, new Vector2(0, 560), new Vector2(480, 220));
+
+            // Story cards (3-beat intro). The whole card is one tap target;
+            // SKIP sits on top of it in the corner.
+            StoryOverlay = MakeOverlay(_root, "StoryOverlay");
+            var tapGo = new GameObject("TapToAdvance");
+            tapGo.transform.SetParent(StoryOverlay.transform, false);
+            var tapImg = tapGo.AddComponent<Image>();
+            tapImg.color = new Color(0, 0, 0, 0); // invisible, still takes clicks
+            Stretch(tapImg.rectTransform);
+            var tapBtn = tapGo.AddComponent<Button>();
+            tapBtn.transition = Selectable.Transition.None;
+            var storyLine = MakeText(StoryOverlay.transform, "", 38, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(30, 300), new Vector2(420, 260), FontStyle.Bold);
+            storyLine.raycastTarget = false;
+            storyLine.rectTransform.pivot = new Vector2(0.5f, 0.5f); // punch-in scales from the middle
+            storyLine.rectTransform.anchoredPosition = new Vector2(30 + 210, -(300 + 130));
+            var shadow = storyLine.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.6f);
+            shadow.effectDistance = new Vector2(0, -3);
+            var dots = MakeText(StoryOverlay.transform, "", 22, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, 600), new Vector2(480, 30));
+            dots.raycastTarget = false;
+            var hint = MakeText(StoryOverlay.transform, "TAP TO CONTINUE", 16, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, 640), new Vector2(480, 24));
+            hint.raycastTarget = false;
+            Story = StoryOverlay.AddComponent<BeatCards>();
+            Story.Init(storyLine, dots);
+            tapBtn.onClick.AddListener(Story.Advance);
+            MakeButton(StoryOverlay.transform, "SKIP", new Vector2(384, 16), new Vector2(80, 40), Palette.PanelEdge, Story.Skip, 18, FontStyle.Bold);
 
             IntroOverlay = MakeOverlay(_root, "IntroOverlay");
             IntroTitleText = MakeText(IntroOverlay.transform, "", 34, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
@@ -216,6 +243,14 @@ namespace ExitLiquidity.Unity
             Fader(IntroOverlay).Hide();
             Fader(IntermissionOverlay).Hide();
             Fader(EndOverlay).Hide();
+            Fader(StoryOverlay).Hide();
+        }
+
+        public void ShowStory(string[] beats, float secondsPerBeat, System.Action done)
+        {
+            HideOverlays();
+            Fader(StoryOverlay).Show();
+            Story.Play(beats, secondsPerBeat, done);
         }
 
         public void ShowTitle(List<BoardEntry> board)

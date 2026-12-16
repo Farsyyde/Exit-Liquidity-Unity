@@ -15,6 +15,17 @@ namespace ExitLiquidity.Unity
         private int _lastTickBeepLeft = -1;
         private bool _started;
 
+        // 3-beat intro before the first chart (Balatro-feel brief, item 1).
+        // Copy is Dom's, word for word. Each beat moves on after 3.2s if
+        // nobody taps, so the whole thing is under 10s.
+        private static readonly string[] IntroBeats =
+        {
+            "You start at Layer 8, <color=#fe5f55>THE BOTTOM</color>.\nEight layers between you and <color=#4bc292>REALITY</color>.",
+            "45 seconds a layer.\n<color=#4bc292>BUY</color> low, <color=#fe5f55>SELL</color> high,\n<color=#f5b83d>LOCK IN</color> to keep what you made.",
+            "Clear the target to climb.\nMiss it and the market keeps you.",
+        };
+        private const float IntroSecondsPerBeat = 3.2f;
+
         void Awake()
         {
             _audio = gameObject.AddComponent<AudioController>();
@@ -89,6 +100,19 @@ namespace ExitLiquidity.Unity
         }
 
         // ---- button actions (also called from InputController) ----
+        // START RUN on the title screen: the 3-beat intro, then the layer card.
+        // PLAY AGAIN on the end screen goes straight to the layer card.
+        public void OnStartRunFromTitle()
+        {
+            _session.StartRun();
+            _audio.BuySound();
+            _ui.ShowStory(IntroBeats, IntroSecondsPerBeat, ShowIntroForCurrentLevel);
+        }
+
+        // Tap / Space on a story card, Escape to skip it.
+        public void OnAdvanceStory() { if (_ui.Story != null) _ui.Story.Advance(); }
+        public void OnSkipStory() { if (_ui.Story != null) _ui.Story.Skip(); }
+
         public void OnStartRun()
         {
             _session.StartRun();
@@ -131,6 +155,7 @@ namespace ExitLiquidity.Unity
 
         public void OnMenu()
         {
+            if (_ui.Story != null) _ui.Story.Stop(); // drop a running intro without opening the layer card
             _session.QuitToTitle();
             _ui.ShowTitle(LocalBoard.Read());
             _ui.AddNews("The wire is quiet. Headlines land here before the chart moves.", false);
