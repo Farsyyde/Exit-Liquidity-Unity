@@ -22,6 +22,8 @@ namespace ExitLiquidity.Unity
         public Text TitleBoardText, IntroTitleText, IntroBodyText, IntermissionText, EndTitleText, EndBodyText;
         public Button IntroGoButton, IntermissionContinueButton, EndAgainButton, EndTitleButton, TitleStartButton;
 
+        private const float TimerWidth = 464f; // timer track width inside the column margins
+
         private Font _font;
         private Transform _root;
         private float _popTimer;
@@ -63,12 +65,15 @@ namespace ExitLiquidity.Unity
             scaler.referenceResolution = new Vector2(480, 960);
             scaler.matchWidthOrHeight = 1f; // match height: column always fits vertically
 
-            // Background
+            // Background: animated felt table, faint scanlines, vignette.
             var bg = new GameObject("Background");
             bg.transform.SetParent(canvasGo.transform, false);
-            var bgImg = bg.AddComponent<Image>();
-            bgImg.color = Palette.Felt2;
-            Stretch(bgImg.rectTransform);
+            var bgRt = bg.AddComponent<RectTransform>();
+            Stretch(bgRt);
+            var grain = FullScreenRaw(bg.transform, "FeltGrain", UiArt.FeltGrain, Palette.Felt2);
+            var scan = FullScreenRaw(bg.transform, "Scanlines", UiArt.Scanlines, new Color(1, 1, 1, 0.07f));
+            FullScreenRaw(bg.transform, "Vignette", UiArt.Vignette, new Color(1, 1, 1, 0.85f));
+            bg.AddComponent<FeltBackground>().Init(grain, scan);
 
             // Centered 480px column
             var root = new GameObject("Root");
@@ -80,32 +85,34 @@ namespace ExitLiquidity.Unity
             rt.anchoredPosition = Vector2.zero;
             _root = root.transform;
 
-            float y = 0; // cursor from top
+            // Raised cards on the felt, 8px in from the column edge, with
+            // small gaps so each one reads as its own object.
+            const float M = 8, W = 480 - 2 * M;
+            float y = M; // cursor from top
             // Top bar
-            var topBar = Panel(root.transform, 0, y, 480, 44, Palette.Felt);
-            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(165, 44), FontStyle.Bold);
-            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(180, 0), new Vector2(225, 44), FontStyle.Bold);
-            MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(420, 4), new Vector2(52, 36), Palette.PanelEdge, gm.OnMenu);
-            y += 44;
+            var topBar = Card(root.transform, M, y, W, 52, Palette.Felt);
+            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(14, 0), new Vector2(160, 52), FontStyle.Bold);
+            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(176, 0), new Vector2(210, 52), FontStyle.Bold);
+            MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(W - 72, 8), new Vector2(64, 36), Palette.PanelEdge, gm.OnMenu);
+            y += 52 + 8;
             // Timer bar
-            var timerBg = Panel(root.transform, 0, y, 480, 8, Palette.Panel);
+            var timerBg = Panel(root.transform, M, y, W, 10, Palette.Felt2);
             TimerFill = new GameObject("TimerFill").AddComponent<Image>();
             TimerFill.transform.SetParent(timerBg.transform, false);
             TimerFill.color = Palette.Up;
             var tfRt = TimerFill.rectTransform;
             tfRt.anchorMin = new Vector2(0, 0); tfRt.anchorMax = new Vector2(0, 1);
-            tfRt.offsetMin = Vector2.zero; tfRt.offsetMax = new Vector2(480, 0);
-            y += 8;
-            // Score row — a distinct elevated surface so bank/target/streak/timer
-            // read as one glanceable block, not more background.
-            var score = Panel(root.transform, 0, y, 480, 56, Palette.Panel);
-            EquityText = ScoreCell(score.transform, 8, 112, "EQUITY", "$100.00");
-            TargetText = ScoreCell(score.transform, 128, 112, "TARGET", "$125.00");
-            MultText = ScoreCell(score.transform, 248, 100, "STREAK MULT", "x1.0");
-            TimerText = MakeText(score.transform, "45s", 20, Palette.Dim, TextAnchor.MiddleRight, new Vector2(356, 12), new Vector2(116, 32), FontStyle.Bold);
-            y += 56;
+            tfRt.offsetMin = Vector2.zero; tfRt.offsetMax = new Vector2(TimerWidth, 0);
+            y += 10 + 8;
+            // Score row: bank / target / streak / timer as one glanceable card.
+            var score = Card(root.transform, M, y, W, 66, Palette.Panel);
+            EquityText = ScoreCell(score.transform, 14, 120, "EQUITY", "$100.00");
+            TargetText = ScoreCell(score.transform, 138, 112, "TARGET", "$125.00");
+            MultText = ScoreCell(score.transform, 254, 92, "STREAK MULT", "x1.0");
+            TimerText = MakeText(score.transform, "45s", 20, Palette.Dim, TextAnchor.MiddleRight, new Vector2(346, 14), new Vector2(104, 38), FontStyle.Bold);
+            y += 66 + 10;
             // Chart
-            var chartPanel = Panel(root.transform, 0, y, 480, 300, Palette.Panel);
+            var chartPanel = Card(root.transform, M, y, W, 400, Palette.Panel);
             var chartGo = new GameObject("Chart");
             chartGo.transform.SetParent(chartPanel.transform, false);
             // Explicit CanvasRenderer: MaskableGraphic normally requires one,
@@ -115,25 +122,24 @@ namespace ExitLiquidity.Unity
             Chart = chartGo.AddComponent<CandleChart>();
             var cRt = Chart.rectTransform;
             cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
-            cRt.offsetMin = new Vector2(6, 6); cRt.offsetMax = new Vector2(-6, -6);
-            PosText = MakeText(chartPanel.transform, "", 16, Palette.Gold, TextAnchor.UpperLeft, new Vector2(8, 4), new Vector2(300, 24));
-            y += 300;
+            cRt.offsetMin = new Vector2(8, 8); cRt.offsetMax = new Vector2(-8, -8);
+            PosText = MakeText(chartPanel.transform, "", 16, Palette.Gold, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(300, 24));
+            y += 400 + 10;
             // News wire
-            var newsPanel = Panel(root.transform, 0, y, 480, 64, Palette.Panel);
-            NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 16, Palette.Dim, TextAnchor.UpperLeft, new Vector2(8, 4), new Vector2(464, 56));
-            y += 64;
-            // Info + pop line
-            var infoPanel = Panel(root.transform, 0, y, 480, 30, Palette.Felt2);
-            InfoText = MakeText(infoPanel.transform, "Indicators and items you buy between levels show up here.", 14, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(8, 0), new Vector2(464, 30));
-            y += 30;
-            PopText = MakeText(root.transform, "", 18, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 28));
-            y += 28;
+            var newsPanel = Card(root.transform, M, y, W, 72, Palette.Panel);
+            NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 16, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
+            y += 72 + 8;
+            // Info + pop line, straight on the felt
+            InfoText = MakeText(root.transform, "Indicators and items you buy between levels show up here.", 14, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
+            y += 26;
+            PopText = MakeText(root.transform, "", 18, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 34));
+            y += 34;
             // Buttons
-            var btnRow = Panel(root.transform, 0, y, 480, 84, Palette.Felt2);
-            BuyButton = MakeButton(btnRow.transform, "BUY\nALL IN", new Vector2(8, 6), new Vector2(140, 72), Palette.Up, gm.OnBuy);
-            LockButton = MakeButton(btnRow.transform, "LOCK IN", new Vector2(170, 6), new Vector2(140, 72), Palette.Gold, gm.OnLock);
-            SellButton = MakeButton(btnRow.transform, "SELL\nALL OUT", new Vector2(332, 6), new Vector2(140, 72), Palette.Down, gm.OnSell);
-            y += 84;
+            var btnRow = Container(root.transform, 0, y, 480, 104);
+            BuyButton = MakeButton(btnRow.transform, "BUY\nALL IN", new Vector2(8, 4), new Vector2(144, 96), Palette.Up, gm.OnBuy);
+            LockButton = MakeButton(btnRow.transform, "LOCK IN", new Vector2(168, 4), new Vector2(144, 96), Palette.Gold, gm.OnLock);
+            SellButton = MakeButton(btnRow.transform, "SELL\nALL OUT", new Vector2(328, 4), new Vector2(144, 96), Palette.Down, gm.OnSell);
+            y += 104 + 6;
             var foot = MakeText(root.transform, "EXIT LIQUIDITY v2 — Unity rebuild · Phase 0", 13, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 24));
 
             // Overlays (children of the 480px column so modals stay centered)
@@ -200,7 +206,7 @@ namespace ExitLiquidity.Unity
             MultText.text = "x" + Core.TradingEngine.StreakMultiplier(s.Run).ToString("0.0");
             int left = System.Math.Max(0, s.TicksLeft);
             TimerText.text = (left / 10) + "s";
-            TimerFill.rectTransform.offsetMax = new Vector2(480f * left / s.Level.DurationTicks, 0);
+            TimerFill.rectTransform.offsetMax = new Vector2(TimerWidth * left / s.Level.DurationTicks, 0);
             TimerFill.color = left <= 50 ? Palette.Down : Palette.Up;
 
             PosText.text = s.Level.Pos != null
@@ -315,13 +321,61 @@ namespace ExitLiquidity.Unity
             go.transform.SetParent(parent, false);
             var img = go.AddComponent<Image>();
             img.color = color;
-            var rt = img.rectTransform;
+            Place(img.rectTransform, x, yTop, w, h);
+            return go;
+        }
+
+        // A raised card: rounded fill, hairline border, soft drop shadow.
+        private GameObject Card(Transform parent, float x, float yTop, float w, float h, Color color)
+        {
+            var sh = new GameObject("CardShadow");
+            sh.transform.SetParent(parent, false);
+            var si = sh.AddComponent<Image>();
+            si.sprite = UiArt.RoundedCard;
+            si.type = Image.Type.Sliced;
+            si.color = new Color(0, 0, 0, 0.45f);
+            si.raycastTarget = false;
+            Place(si.rectTransform, x, yTop + 4, w, h);
+
+            var go = Panel(parent, x, yTop, w, h, color);
+            go.name = "Card";
+            var img = go.GetComponent<Image>();
+            img.sprite = UiArt.RoundedCard;
+            img.type = Image.Type.Sliced;
+            var edge = go.AddComponent<Outline>();
+            edge.effectColor = new Color(Palette.PanelEdge.r, Palette.PanelEdge.g, Palette.PanelEdge.b, 0.9f);
+            edge.effectDistance = new Vector2(1.5f, -1.5f);
+            return go;
+        }
+
+        // Layout-only parent with no fill, so the felt shows through.
+        private GameObject Container(Transform parent, float x, float yTop, float w, float h)
+        {
+            var go = new GameObject("Group");
+            go.transform.SetParent(parent, false);
+            Place(go.AddComponent<RectTransform>(), x, yTop, w, h);
+            return go;
+        }
+
+        private static RawImage FullScreenRaw(Transform parent, string name, Texture tex, Color tint)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var raw = go.AddComponent<RawImage>();
+            raw.texture = tex;
+            raw.color = tint;
+            raw.raycastTarget = false;
+            Stretch(raw.rectTransform);
+            return raw;
+        }
+
+        private static void Place(RectTransform rt, float x, float yTop, float w, float h)
+        {
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(0, 1);
             rt.pivot = new Vector2(0, 1);
             rt.anchoredPosition = new Vector2(x, -yTop);
             rt.sizeDelta = new Vector2(w, h);
-            return go;
         }
 
         private Text MakeText(Transform parent, string content, int size, Color color, TextAnchor anchor, Vector2 pos, Vector2 sizeDelta, FontStyle style = FontStyle.Normal)
