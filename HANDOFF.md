@@ -316,3 +316,38 @@ bass pulse that tightens as the 45s timer dies, double-kick feel under
 big swings, silence or room tone on story cards so the captor feels
 close. Panic, not noise: the player should feel hunted, not annoyed.
 No licensed tracks; generate or compose original loops only.
+
+## Parody headline pack Dec 16, 2026 (Dom, post-submission)
+
+Dom: "This game is art that speaks, we can subliminally shed light on
+how people make coins from any headline good and bad. I'm deep in the
+trenches and I find it all so funny and how it mirrors the real world
+and shows people's true nature."
+
+Fake names only, parody not defamation. Captor wrote half of them.
+Headlines move the chart because players believe them, that is the joke
+and the thesis.
+
+Pump-flavored:
+- "CEO spotted buying his own memecoin with the company card"
+- "Chip giant earnings leak: three GPUs in a trench coat"
+- "Influencer launches $TRUSTME, deletes account, launches $TRUSTME2"
+- "Celebrity tweets ticker by accident, devs call it a partnership"
+- "Exchange lists coin, founder immediately sells, calls it liquidity"
+- "AI agent makes $1M trading, turns out it was the dev's cousin"
+- "ETF approved for a coin that does not exist yet"
+- "Whale buys dip, posts screenshot, sells into your buy"
+
+Dump-flavored:
+- "Dev wallet moves funds to exchange, community calls it bullish"
+- "Audit firm confirms contract is, quote, probably fine"
+- "Founder doxxed as three teenagers and a VPN"
+- "Roadmap update: same roadmap, new font"
+- "Partnership announced with company that closed in 2022"
+- "Liquidity lock expires, dev says trust me bro"
+- "Influencer deletes sponsored post, keeps the bag"
+- "Treasury spent on marketing, marketing was one tweet"
+
+Captor meta:
+- "Half these headlines are mine. The other half might as well be."
+- "You are not trading the coin. You are trading each other."
