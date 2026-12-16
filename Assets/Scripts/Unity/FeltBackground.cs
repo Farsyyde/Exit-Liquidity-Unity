@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Animated table background (Balatro-feel brief, item 2): felt grain that
 // drifts very slowly, faint scanlines that roll down like an old CRT, and a
 // vignette that darkens the corners. All three sit behind the HUD cards and

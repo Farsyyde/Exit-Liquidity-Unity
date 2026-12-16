@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Short card sequences on an overlay (Balatro-feel brief, item 1): one big
 // line per beat, a quick punch-in as each line lands, tap anywhere to
 // advance, SKIP to jump out. Each beat also moves on by itself, so the

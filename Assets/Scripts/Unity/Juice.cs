@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Game feel effects (Balatro-feel brief, item 2), all on the UI canvas with
 // no assets: screen shake, number pops that float up and fade, punch-scale
 // on a text, a gold burst of sparks, and a quick full-column flash.

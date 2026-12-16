@@ -32,7 +32,7 @@ This is direction, not a task. Read it so your work points the right way. **Do n
 - **Open, not decided:** whether the game gets its own token. Do not assume one. Pass model (sold, earned, or both), season length, and prize pool split are also Dom's call, not decided yet.
 - **Security (standing rule from Dom, Nov 17, 2026):** iron-gated. Validate inputs, never trust client-side data for anything authoritative, no secrets in code, no keys held, no real transactions without approval. Nothing ships, lists, or sells without Dom's say-so.
 
-## Status (2026-12-16, updated by Claude) — Balatro-feel polish on `polish/balatro-feel`
+## Status (2026-12-16, updated by Claude): Balatro-feel polish on `polish/balatro-feel`
 Not merged. Core untouched, tests 1178/1178. Unity glue type-checks against API stubs only, so nothing here is verified in Play Mode yet. Pull the branch on the MacBook to try it.
 - **Item 1, 3-beat intro (done).** START RUN on the title now plays your three beats, word for word, before the LAYER 8 card. Each beat lands with a quick punch-in, tap anywhere (or Space / Enter) to advance, SKIP or Escape to jump straight to the layer card. Each beat also moves on by itself after 3.2s, so it is under 10s with no taps. PLAY AGAIN on the end screen skips the intro. Files: `BeatCards.cs` (new), `UiBootstrapper.cs`, `GameManager.cs`, `InputController.cs`.
   - **Dom, check:** the three lines read big and clear at 9:16, the red / green / gold words pop, tapping feels instant, SKIP works, and BUY is live as soon as the layer card's OPEN THE CHART is pressed.

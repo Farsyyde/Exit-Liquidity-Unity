@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Story scene cards between layers (Balatro-feel brief, item 3).
 //
 // DRAFT COPY. Written by Claude for Dom to approve or rewrite before it

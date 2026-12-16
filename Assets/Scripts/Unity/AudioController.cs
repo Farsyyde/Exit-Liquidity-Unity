@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Synth-only sound (Balatro-feel brief, item 4). Every sound is generated
 // at runtime from code: oscillators with pitch sweeps and envelopes, mixed
 // into a clip once and cached. No audio assets to license or download.

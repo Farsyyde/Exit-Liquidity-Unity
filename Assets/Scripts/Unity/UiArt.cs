@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Procedural UI art (Balatro-feel brief, item 2). Every texture here is
 // generated at runtime from code: no image assets to author, import or
 // license. Built once and cached.

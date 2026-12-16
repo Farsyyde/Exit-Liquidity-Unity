@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Types a line out a few characters at a time (story cards, item 3).
 // Tap to finish it at once. Fast enough that a two-line card is fully on
 // screen in about a second and a half.

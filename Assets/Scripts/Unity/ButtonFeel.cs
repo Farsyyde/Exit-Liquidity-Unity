@@ -1,4 +1,4 @@
-// Exit Liquidity v2 — Unity layer.
+// Exit Liquidity v2: Unity layer.
 // Chunky, tactile buttons (Balatro-feel brief, item 2). Each button is a
 // coloured face sitting on a darker lip, like a physical key:
 //   enabled  : face raised on its lip, full colour, a touch brighter on hover
