@@ -230,3 +230,20 @@ Synth only, no audio assets to license or download:
 - Zero red Console errors through a full classic run at 9:16.
 - The recorded run looks like a game people fall in love with, not a
   terminal.
+
+## Addendum Dec 16, 2026 (Dom, after insurance run recording)
+
+Dom: "no powerups or the rougelite aspects. thats one of the major selling
+points that its a rouge game" and "i did pretty good on that run tho lol".
+
+The roguelite layer is item zero, ahead of pure polish. Good news: the Core
+already honors all 23 indicators and 5 consumables in LevelData.cs
+(Diamond Hands, Insider, 2x Lever, Ape Mode, Paid Shill, Circuit Breaker,
+etc.) and RunState tracks owned indicators and shop RNG. What is missing
+is the Unity shop UI between layers: offer 3 random indicators/consumables
+as tactile cards (Balatro shop feel), buy with alpha, owned indicators
+shown as a row of glyph chips during the run, consumables as tappable
+buttons. Wire to existing Core state only; do not change Core math.
+If the full shop cannot land cleanly by Thursday, ship a minimal version:
+3-card choice between layers, owned row visible. This is the selling
+point Dom wants in the Fellowship video.
