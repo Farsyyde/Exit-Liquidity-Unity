@@ -64,7 +64,7 @@ namespace ExitLiquidity.Unity
         {
             s.OnHeadline += h =>
             {
-                _ui.AddNews(h.Text, h.Fake);
+                _ui.AddNews(ParodyHeadlines.Rewrite(h.Text, s.Level != null ? s.Level.Def.Ticker : null), h.Fake);
                 _audio.HeadlineSound(false);
             };
             s.OnPop += p =>

@@ -135,6 +135,7 @@ namespace ExitLiquidity.Unity
             // News wire
             var newsPanel = Card(root.transform, M, y, W, 72, Palette.Panel);
             NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 18, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
+            Fit(NewsText, 14); // the longest parody headlines shrink a little rather than clip
             y += 72 + 8;
             // Info + pop line, straight on the felt
             InfoText = MakeText(root.transform, "Indicators you buy between layers show up here.", 15, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
