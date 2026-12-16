@@ -247,3 +247,67 @@ Synth only, no audio assets to license or download:
 - Zero red Console errors through a full classic run at 9:16.
 - The recorded run looks like a game people fall in love with, not a
   terminal.
+
+## Addendum Dec 16, 2026 (Dom, after insurance run recording)
+
+Dom: "no powerups or the rougelite aspects. thats one of the major selling
+points that its a rouge game" and "i did pretty good on that run tho lol".
+
+The roguelite layer is item zero, ahead of pure polish. Good news: the Core
+already honors all 23 indicators and 5 consumables in LevelData.cs
+(Diamond Hands, Insider, 2x Lever, Ape Mode, Paid Shill, Circuit Breaker,
+etc.) and RunState tracks owned indicators and shop RNG. What is missing
+is the Unity shop UI between layers: offer 3 random indicators/consumables
+as tactile cards (Balatro shop feel), buy with alpha, owned indicators
+shown as a row of glyph chips during the run, consumables as tappable
+buttons. Wire to existing Core state only; do not change Core math.
+If the full shop cannot land cleanly by Thursday, ship a minimal version:
+3-card choice between layers, owned row visible. This is the selling
+point Dom wants in the Fellowship video.
+
+## Vision addendum Dec 16, 2026 (Dom, verbatim intent)
+
+"I want people to feel like they are trading for their lives. The thing
+holding them captive gave them a pack of cigarettes and a bottle of
+whiskey and energy drinks. I love the lore and the stakes and the way
+these games are designed."
+
+Reference trailers Dom sent Dec 16: CloverPit demo trailer
+(youtu.be/CtX2WIBqsds), Balatro demo (youtu.be/VUyP21iQ_-g), How Balatro
+Was Made (youtu.be/g86eP48WN78).
+
+What to take from CloverPit (watched, frame-checked): a diegetic room,
+not a menu. The machine is physical, the ATM/debt counter is always
+visible, stakes are literal ("PAY YOUR DEBTS", "YOU DON'T HAVE ENOUGH
+COINS"), wins flood the screen with coin totals and unlock cards
+("CONGRATULATIONS! YOU UNLOCKED: RAGING CAPITALIST"), charms/powerups
+sit on a shelf beside the machine where you can see your build.
+
+Exit Liquidity translation (our identity, no borrowed assets):
+- The player is a captive. The terminal is the cell. The captor is
+  unseen; the market is the lock. Eight layers up is REALITY.
+- Diegetic props on screen edges: cigarette pack, whiskey bottle,
+  energy drink cans, provided by the captor. They are also the
+  consumable/powerup flavor: energy drink = Time Dilation, whiskey =
+  Ape Mode courage, cigarettes = streak saver. Story and mechanics
+  are the same objects.
+- Stakes always visible: equity vs target reads like a debt counter.
+  Timer is the captor's patience. LOCK IN is paying the toll to climb.
+- Wins flood: equity pops, gold burst, unlock-style cards for new
+  indicators ("UNLOCKED: INSIDER").
+- Story cards between layers are the captor talking: short, cold,
+  funny. Escalating as the simulation thins toward Layer 0.
+- Sound: room tone, terminal hum, lighter flick, can crack, glass
+  clink, synth blips under it all. Trading for your life should
+  sound like a room you cannot leave.
+
+## Music direction Dec 16, 2026 (Dom)
+
+Dom: "some cool music maybe heavy metal but obviously not too loud but
+just enough to instill a slight panic feeling lol".
+
+Synth/looped metal energy, low in the mix: palm-muted chug or driving
+bass pulse that tightens as the 45s timer dies, double-kick feel under
+big swings, silence or room tone on story cards so the captor feels
+close. Panic, not noise: the player should feel hunted, not annoyed.
+No licensed tracks; generate or compose original loops only.
