@@ -71,7 +71,7 @@ namespace ExitLiquidity.Unity
             };
             s.OnLevelCleared += e =>
             {
-                _audio.ClearSound();
+                if (!e.Locked) _audio.ClearSound(); // LOCK IN already played its sting
                 _ui.ShowIntermission(e, s.Run.Credits);
             };
             s.OnRunEnded += e =>
@@ -99,14 +99,17 @@ namespace ExitLiquidity.Unity
                 _session.Tick();
             }
 
-            // Low-time warning beeps (last 5s, every second), like the web game.
-            if (_session.Mode == SessionMode.Playing)
+            // Timer tension: a tick every second for the last 10s, climbing in
+            // pitch and volume. The ambient hum runs only while a layer is live.
+            bool live = _session.Mode == SessionMode.Playing;
+            _audio.SetHum(live);
+            if (live)
             {
                 int left = _session.TicksLeft;
-                if (left <= 50 && left > 0 && left % 10 == 0 && left != _lastTickBeepLeft)
+                if (left <= 100 && left > 0 && left % 10 == 0 && left != _lastTickBeepLeft)
                 {
                     _lastTickBeepLeft = left;
-                    _audio.TickSound();
+                    _audio.TensionTick(left / 10);
                 }
             }
 
@@ -144,16 +147,24 @@ namespace ExitLiquidity.Unity
             _session.BeginLevel();
         }
 
+        // Every press that does something answers with its sound: BUY while
+        // flat or short, SELL while flat or long (same rule as the keys' live state).
         public void OnBuy()
         {
-            if (_session.Level.Pos == null) _audio.BuySound();
+            if (PressDoesSomething(1)) _audio.BuySound();
             _session.PressBuy();
         }
 
         public void OnSell()
         {
-            if (_session.Level.Pos == null) _audio.SellSound();
+            if (PressDoesSomething(-1)) _audio.SellSound();
             _session.PressSell();
+        }
+
+        private bool PressDoesSomething(int dir)
+        {
+            if (_session.Mode != SessionMode.Playing || _session.Level == null) return false;
+            return _session.Level.Pos == null || _session.Level.Pos.Dir != dir;
         }
 
         public void OnLock()
