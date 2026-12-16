@@ -20,6 +20,7 @@ namespace ExitLiquidity.Unity
         private double _vlo, _vhi;
         private bool _hasView;
         private int _easedFrame = -1;
+        private float _ox, _oy; // mesh origin is rect center; drawing coords are top-left based
 
         // View-range easing. The web game eased 18% per drawn frame at 60fps;
         // this is the same feel expressed per second, so the chart glides the
@@ -45,6 +46,7 @@ namespace ExitLiquidity.Unity
             vh.Clear();
             var rect = rectTransform.rect;
             float w = rect.width, h = rect.height;
+            _ox = -w / 2f; _oy = h / 2f; // shift so (0,0) is top-left, y grows downward in drawing coords
             if (w <= 0 || h <= 0) return;
 
             // visible candles: last (N-1) closed + the forming one
@@ -121,14 +123,15 @@ namespace ExitLiquidity.Unity
             Quad(vh, pw + 1, yp - 9, gut - 3, 18, pc);
         }
 
-        private static void Quad(VertexHelper vh, float x, float y, float w, float h, Color col)
+        private void Quad(VertexHelper vh, float x, float y, float w, float h, Color col)
         {
             if (w <= 0 || h <= 0) return;
             int start = vh.currentVertCount;
-            vh.AddVert(new Vector3(x, y, 0), col, Vector2.zero);
-            vh.AddVert(new Vector3(x, y + h, 0), col, Vector2.zero);
-            vh.AddVert(new Vector3(x + w, y + h, 0), col, Vector2.zero);
-            vh.AddVert(new Vector3(x + w, y, 0), col, Vector2.zero);
+            float x0 = _ox + x, y0 = _oy - y;
+            vh.AddVert(new Vector3(x0, y0, 0), col, Vector2.zero);
+            vh.AddVert(new Vector3(x0, y0 - h, 0), col, Vector2.zero);
+            vh.AddVert(new Vector3(x0 + w, y0 - h, 0), col, Vector2.zero);
+            vh.AddVert(new Vector3(x0 + w, y0, 0), col, Vector2.zero);
             vh.AddTriangle(start, start + 1, start + 2);
             vh.AddTriangle(start, start + 2, start + 3);
         }
