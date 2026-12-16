@@ -91,9 +91,11 @@ namespace ExitLiquidity.Unity
             float y = M; // cursor from top
             // Top bar
             var topBar = Card(root.transform, M, y, W, 52, Palette.Felt);
-            LayerText = MakeText(topBar.transform, "LAYER 8", 22, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(14, 0), new Vector2(160, 52), FontStyle.Bold);
-            PriceText = MakeText(topBar.transform, "$WAGMI", 22, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(176, 0), new Vector2(210, 52), FontStyle.Bold);
-            MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(W - 72, 8), new Vector2(64, 36), Palette.PanelEdge, gm.OnMenu);
+            LayerText = MakeText(topBar.transform, "LAYER 8", 24, Palette.Cream, TextAnchor.MiddleLeft, new Vector2(14, 0), new Vector2(160, 52), FontStyle.Bold);
+            PriceText = MakeText(topBar.transform, "$WAGMI", 24, Palette.Gold, TextAnchor.MiddleLeft, new Vector2(176, 0), new Vector2(210, 52), FontStyle.Bold);
+            Lift(LayerText); Lift(PriceText);
+            Fit(LayerText, 16); Fit(PriceText, 16); // long tickers and prices shrink rather than wrap
+            MenuButton = MakeButton(topBar.transform, "MENU", new Vector2(W - 72, 8), new Vector2(64, 36), Palette.PanelEdge, gm.OnMenu, 16);
             y += 52 + 8;
             // Timer bar
             var timerBg = Panel(root.transform, M, y, W, 10, Palette.Felt2);
@@ -109,7 +111,8 @@ namespace ExitLiquidity.Unity
             EquityText = ScoreCell(score.transform, 14, 120, "EQUITY", "$100.00");
             TargetText = ScoreCell(score.transform, 138, 112, "TARGET", "$125.00");
             MultText = ScoreCell(score.transform, 254, 92, "STREAK MULT", "x1.0");
-            TimerText = MakeText(score.transform, "45s", 20, Palette.Dim, TextAnchor.MiddleRight, new Vector2(346, 14), new Vector2(104, 38), FontStyle.Bold);
+            TimerText = MakeText(score.transform, "45s", 30, Palette.Dim, TextAnchor.MiddleRight, new Vector2(346, 14), new Vector2(104, 38), FontStyle.Bold);
+            Lift(TimerText);
             y += 66 + 10;
             // Chart
             var chartPanel = Card(root.transform, M, y, W, 400, Palette.Panel);
@@ -123,22 +126,22 @@ namespace ExitLiquidity.Unity
             var cRt = Chart.rectTransform;
             cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
             cRt.offsetMin = new Vector2(8, 8); cRt.offsetMax = new Vector2(-8, -8);
-            PosText = MakeText(chartPanel.transform, "", 16, Palette.Gold, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(300, 24));
+            PosText = MakeText(chartPanel.transform, "", 18, Palette.Gold, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(320, 26), FontStyle.Bold);
             y += 400 + 10;
             // News wire
             var newsPanel = Card(root.transform, M, y, W, 72, Palette.Panel);
-            NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 16, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
+            NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 18, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
             y += 72 + 8;
             // Info + pop line, straight on the felt
-            InfoText = MakeText(root.transform, "Indicators and items you buy between levels show up here.", 14, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
+            InfoText = MakeText(root.transform, "Indicators and items you buy between levels show up here.", 15, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
             y += 26;
-            PopText = MakeText(root.transform, "", 18, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 34));
+            PopText = MakeText(root.transform, "", 24, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 34), FontStyle.Bold);
             y += 34;
             // Buttons
             var btnRow = Container(root.transform, 0, y, 480, 104);
-            BuyButton = MakeButton(btnRow.transform, "BUY\nALL IN", new Vector2(8, 4), new Vector2(144, 96), Palette.Up, gm.OnBuy);
-            LockButton = MakeButton(btnRow.transform, "LOCK IN", new Vector2(168, 4), new Vector2(144, 96), Palette.Gold, gm.OnLock);
-            SellButton = MakeButton(btnRow.transform, "SELL\nALL OUT", new Vector2(328, 4), new Vector2(144, 96), Palette.Down, gm.OnSell);
+            BuyButton = MakeButton(btnRow.transform, "BUY\nALL IN", new Vector2(8, 4), new Vector2(144, 96), Palette.Up, gm.OnBuy, 26);
+            LockButton = MakeButton(btnRow.transform, "LOCK IN", new Vector2(168, 4), new Vector2(144, 96), Palette.Gold, gm.OnLock, 28);
+            SellButton = MakeButton(btnRow.transform, "SELL\nALL OUT", new Vector2(328, 4), new Vector2(144, 96), Palette.Down, gm.OnSell, 26);
             y += 104 + 6;
             var foot = MakeText(root.transform, "EXIT LIQUIDITY v2 — Unity rebuild · Phase 0", 13, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 24));
 
@@ -148,7 +151,7 @@ namespace ExitLiquidity.Unity
             MakeText(TitleOverlay.transform, "TRADE THE CHARTS. ESCAPE THE SIMULATION.", 17, Palette.Gold, TextAnchor.MiddleCenter, new Vector2(0, 258), new Vector2(480, 26));
             MakeText(TitleOverlay.transform, "8 LAYERS · 45-SECOND RUNS", 14, Palette.Dim, TextAnchor.MiddleCenter, new Vector2(0, 286), new Vector2(480, 22));
             MakeText(TitleOverlay.transform, "BUY ALL IN to go long. SELL ALL OUT to close.\nHit the equity target before time runs out, then LOCK IN.\nEscape all 8 layers.", 16, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 340), new Vector2(480, 90));
-            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(130, 460), new Vector2(220, 60), Palette.Up, gm.OnStartRunFromTitle, 23, FontStyle.Bold);
+            TitleStartButton = MakeButton(TitleOverlay.transform, "START RUN", new Vector2(130, 460), new Vector2(220, 60), Palette.Up, gm.OnStartRunFromTitle, 28);
             TitleBoardText = MakeText(TitleOverlay.transform, "", 15, Palette.Dim, TextAnchor.UpperCenter, new Vector2(0, 560), new Vector2(480, 220));
 
             // Story cards (3-beat intro). The whole card is one tap target;
@@ -178,19 +181,19 @@ namespace ExitLiquidity.Unity
             MakeButton(StoryOverlay.transform, "SKIP", new Vector2(384, 16), new Vector2(80, 40), Palette.PanelEdge, Story.Skip, 18, FontStyle.Bold);
 
             IntroOverlay = MakeOverlay(_root, "IntroOverlay");
-            IntroTitleText = MakeText(IntroOverlay.transform, "", 34, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
-            IntroBodyText = MakeText(IntroOverlay.transform, "", 17, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 180));
-            IntroGoButton = MakeButton(IntroOverlay.transform, "OPEN THE CHART", new Vector2(140, 520), new Vector2(200, 56), Palette.Up, gm.OnBeginLevel);
+            IntroTitleText = MakeText(IntroOverlay.transform, "", 36, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 110), new Vector2(480, 100), FontStyle.Bold);
+            IntroBodyText = MakeText(IntroOverlay.transform, "", 19, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 180));
+            IntroGoButton = MakeButton(IntroOverlay.transform, "OPEN THE CHART", new Vector2(110, 520), new Vector2(260, 64), Palette.Up, gm.OnBeginLevel, 24);
 
             IntermissionOverlay = MakeOverlay(_root, "IntermissionOverlay");
-            IntermissionText = MakeText(IntermissionOverlay.transform, "", 20, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 300), new Vector2(480, 200));
-            IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(140, 540), new Vector2(200, 56), Palette.Up, gm.OnContinue);
+            IntermissionText = MakeText(IntermissionOverlay.transform, "", 22, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 300), new Vector2(480, 200));
+            IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(120, 540), new Vector2(240, 64), Palette.Up, gm.OnContinue, 24);
 
             EndOverlay = MakeOverlay(_root, "EndOverlay");
-            EndTitleText = MakeText(EndOverlay.transform, "", 44, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 120), new Vector2(480, 80));
-            EndBodyText = MakeText(EndOverlay.transform, "", 18, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 220));
-            EndAgainButton = MakeButton(EndOverlay.transform, "PLAY AGAIN", new Vector2(90, 540), new Vector2(130, 52), Palette.Up, gm.OnStartRun);
-            EndTitleButton = MakeButton(EndOverlay.transform, "TITLE", new Vector2(260, 540), new Vector2(130, 52), Palette.PanelEdge, gm.OnTitle);
+            EndTitleText = MakeText(EndOverlay.transform, "", 54, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 110), new Vector2(480, 90), FontStyle.Bold);
+            EndBodyText = MakeText(EndOverlay.transform, "", 19, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 220));
+            EndAgainButton = MakeButton(EndOverlay.transform, "PLAY AGAIN", new Vector2(70, 540), new Vector2(170, 60), Palette.Up, gm.OnStartRun, 22);
+            EndTitleButton = MakeButton(EndOverlay.transform, "TITLE", new Vector2(260, 540), new Vector2(150, 60), Palette.PanelEdge, gm.OnTitle, 22);
         }
 
         public void Refresh(GameSession s)
@@ -400,35 +403,67 @@ namespace ExitLiquidity.Unity
             return t;
         }
 
-        private Text ScoreCell(Transform parent, float x, float width, string label, string value)
+        // Chunky type sits on a hard drop shadow, so it reads printed on, not drawn.
+        private static void Lift(Text t)
         {
-            MakeText(parent, label, 12, Palette.Dim, TextAnchor.UpperLeft, new Vector2(x, 4), new Vector2(width, 18));
-            return MakeText(parent, value, 22, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x, 22), new Vector2(width, 30), FontStyle.Bold);
+            var sh = t.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.55f);
+            sh.effectDistance = new Vector2(0, -2);
         }
 
-        private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, int fontSize = 20, FontStyle style = FontStyle.Normal)
+        private static void Fit(Text t, int minSize)
         {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = minSize;
+            t.resizeTextMaxSize = t.fontSize;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+
+        private Text ScoreCell(Transform parent, float x, float width, string label, string value)
+        {
+            MakeText(parent, label, 13, Palette.Dim, TextAnchor.UpperLeft, new Vector2(x, 6), new Vector2(width, 18), FontStyle.Bold);
+            var v = MakeText(parent, value, 28, Palette.Cream, TextAnchor.UpperLeft, new Vector2(x, 24), new Vector2(width, 36), FontStyle.Bold);
+            // Long balances shrink to fit the column instead of wrapping out of the card.
+            Fit(v, 16);
+            Lift(v);
+            return v;
+        }
+
+        private Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, int fontSize = 22, FontStyle style = FontStyle.Bold)
+        {
+            // A key: the root is the darker lip (and takes the clicks), the
+            // coloured face is a child that sits on it, the label rides the face.
             var go = new GameObject("Button");
             go.transform.SetParent(parent, false);
-            var img = go.AddComponent<Image>();
-            img.color = bg;
+            var lip = go.AddComponent<Image>();
+            lip.sprite = UiArt.RoundedCard;
+            lip.type = Image.Type.Sliced;
+            lip.color = bg;
             var btn = go.AddComponent<Button>();
-            btn.targetGraphic = img;
+            btn.targetGraphic = lip;
             btn.onClick.AddListener(onClick);
-            var rt = img.rectTransform;
+            var rt = lip.rectTransform;
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(0, 1);
-            // Centre pivot so the press scale shrinks toward the middle.
+            // Centre pivot so the squash happens around the middle.
             // Same on-screen rect as before: pos is still the top-left corner.
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(pos.x + size.x / 2f, -(pos.y + size.y / 2f)); // pos.y = distance from top
             rt.sizeDelta = size;
 
-            // Label on a child object: Image and Text are both Graphics and
-            // can't share one GameObject's CanvasRenderer without fighting
-            // over its mesh.
+            var faceGo = new GameObject("Face");
+            faceGo.transform.SetParent(go.transform, false);
+            var face = faceGo.AddComponent<Image>();
+            face.sprite = UiArt.RoundedCard;
+            face.type = Image.Type.Sliced;
+            face.color = bg;
+            face.raycastTarget = false; // the lip takes the clicks
+            Stretch(face.rectTransform);
+
+            // Label on its own object: Image and Text are both Graphics and
+            // can't share one GameObject's CanvasRenderer.
             var labelGo = new GameObject("Label");
-            labelGo.transform.SetParent(go.transform, false);
+            labelGo.transform.SetParent(faceGo.transform, false);
             var t = labelGo.AddComponent<Text>();
             t.font = Font;
             t.text = label;
@@ -440,11 +475,19 @@ namespace ExitLiquidity.Unity
             t.alignment = TextAnchor.MiddleCenter;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false; // the fill takes the clicks
+            t.raycastTarget = false;
+            t.lineSpacing = 0.9f;
             Stretch(t.rectTransform);
 
-            go.AddComponent<ButtonFeel>().Init(btn, img, t, bg, labelColor);
+            go.AddComponent<ButtonFeel>().Init(btn, face, lip, t, bg, labelColor);
             return btn;
+        }
+
+        public static void Pulse(Button b)
+        {
+            if (b == null) return;
+            var feel = b.GetComponent<ButtonFeel>();
+            if (feel != null) feel.Pulse();
         }
 
         private GameObject MakeOverlay(Transform parent, string name)
