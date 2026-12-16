@@ -134,3 +134,99 @@ Dom wants the game to feel **super premium**. Not more features, not new modes �
 - Perps + prediction UI glue (setup screens, HUDs, end screens, title buttons) — core is done, UI is missing.
 - Dom's playtest feedback on feel / controls / pacing / look.
 - Fellowship package: 2–3 min gameplay video, playable build, roadmap, vision/goals statement (Malfoy assembles after the playtest).
+
+---
+
+# Exit Liquidity polish brief — Dom's Dec 16 playtest verdict
+
+Dom, Dec 16, 2026, after finishing a round on the MacBook: "it runs great" and
+"lets clean it up, add some cool story scenes and a little more info at the
+beginning and make the ui look better but still with that balatro and clover
+type feel. I feel like just as is looks like something from msdos and no cool
+sounds. ... I want ppl to fall in love with the game!"
+
+This brief is ready to drop into HANDOFF.md / hand to cc and Duet the moment
+Dom says go. It is sequenced so the Fellowship application is never at risk.
+
+## Order of operations (do not reorder)
+
+1. **Insurance recording first.** Before any polish lands, Dom records one
+   clean full classic run of the current build at 9:16 (Setup Main Scene,
+   record before Play). That footage alone can carry the Fellowship video.
+2. **Polish on a branch, never straight to main.** `polish/balatro-feel`.
+   Small commits, one item per commit, so any step can be reverted alone.
+3. **Merge only after Dom playtests the branch** and the core suite passes
+   1178/1178. Malfoy reviews the diff before merge, as always.
+4. **Re-record Thursday** with the new look for the Fellowship video. If the
+   polish slips, the insurance recording ships instead. Deadline: Dec 18,
+   2026, 6pm AST. Aim to submit Dec 17 evening or Dec 18 morning.
+
+## The feel to aim for
+
+Balatro / CloverPit energy, Exit Liquidity identity. Chunky, tactile,
+juicy, a little CRT. Not a copy of either game: no borrowed assets, fonts,
+sounds, or layout. Our palette stays: dark green-black, green up, red down,
+gold for KEPT and premium, eggshell text. People fall in love with feel
+first, so every tap should answer back.
+
+## Work items, in priority order
+
+### 1. Intro that teaches the loop in 3 beats
+The opening needs "a little more info at the beginning" (Dom). One intro
+card sequence before the first chart, skippable, under 10 seconds total:
+- Beat 1: You start at Layer 8, THE BOTTOM. Eight layers between you and
+  REALITY.
+- Beat 2: 45 seconds a layer. BUY low, SELL high, LOCK IN to keep what
+  you made.
+- Beat 3: Clear the target to climb. Miss it and the market keeps you.
+Big chunky type, one line per beat, tap to advance. Reuse the existing
+overlay system; no new scene.
+
+### 2. Tactile UI and juice
+- Panels as raised cards: border, subtle shadow, rounded feel, sitting on
+  an animated dark-green felt background with faint scanlines and vignette.
+- Bigger, chunkier type hierarchy. Nothing tiny, nothing MSDOS.
+- Button squash on press (scale down and spring back), stronger enabled /
+  disabled contrast than today.
+- Number pops on equity changes (green up, red down), screen shake on big
+  swings and margin calls, a gold burst / particles on LOCK IN.
+- Chart glow so candles feel lit, not drawn. Keep the Dec 16 origin fix
+  (commit 6b5f864) intact.
+
+### 3. Story scene cards between layers
+Short scene cards on the existing intermission overlay, one or two lines
+each, escalating as layers climb from 8 to 0. Tone: deep and fun, the
+simulation getting thinner the higher you go. Draft copy for Dom to approve
+or rewrite before it ships; do not invent lore beyond the layer names
+without his sign-off. Keep each card under 3 seconds to read, tap to skip.
+
+### 4. Sound that makes clicking feel good
+Synth only, no audio assets to license or download:
+- Distinct blips for BUY and SELL, a real sting for LOCK IN (today's beep
+  is the placeholder Dom called out).
+- Rising tension tone as the 45s timer dies, layer-clear chime, margin
+  call thud, win fanfare sting.
+- Low ambient hum under the run, quiet enough to forget.
+- Confirm every sound is audible in Play Mode after Setup Main Scene.
+  Dom's verdict was "no cool sounds," so this item is not optional.
+
+## Rules for this pass
+
+- Polish and presentation only. No new modes, no mechanic changes, Core
+  (`Assets/Scripts/Core`) untouched, tests stay 1178/1178.
+- No secrets in code, no client-trusted authoritative data, no web3 build
+  work during the Fellowship sprint (standing guardrails).
+- "KEPT" stays KEPT. Never call the carry-over a mint or NFT in game.
+- Each commit updates HANDOFF.md Status with what Dom should look at.
+- If an item cannot land cleanly by Thursday, cut it and ship the rest.
+  A smaller polish that runs beats a bigger one that breaks the build.
+
+## Dom's acceptance check (5 minutes on the MacBook)
+
+- Intro teaches the loop without him explaining it out loud.
+- First tap on BUY feels good. LOCK IN feels like a win.
+- He can hear every action, and the timer makes him tense.
+- Story cards make him want to climb one more layer.
+- Zero red Console errors through a full classic run at 9:16.
+- The recorded run looks like a game people fall in love with, not a
+  terminal.
