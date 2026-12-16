@@ -110,6 +110,7 @@ namespace ExitLiquidity.Unity
             // pitch and volume. The ambient hum runs only while a layer is live.
             bool live = _session.Mode == SessionMode.Playing;
             _audio.SetHum(live);
+            _audio.SetMusic(live, live ? _session.TicksLeft / 10f : 0f);
             if (live)
             {
                 int left = _session.TicksLeft;

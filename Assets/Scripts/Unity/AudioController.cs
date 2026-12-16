@@ -10,6 +10,8 @@
 //   margin call low thud with a crunch
 //   win         four-note fanfare into a held chord
 //   ambient     low hum loop under a live layer, quiet enough to forget
+//   music       synth-metal loop (MetalLoop.cs) under a live layer, low in
+//               the mix, speeding up as the timer dies; silent on cards
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,6 +22,12 @@ namespace ExitLiquidity.Unity
         private const int Rate = 44100;
         private const float HumVolume = 0.05f;
         private const float HumFade = 1.5f; // seconds to fade the hum in or out
+        // Music sits under the trade sounds. Tune these three if it reads too
+        // loud or too quiet on the recording.
+        private const float MusicVolume = 0.20f;     // from layer start
+        private const float MusicPanicVolume = 0.28f; // at 0s left
+        private const float MusicPanicPitch = 1.15f;  // speed at 0s left (15% faster)
+        private const float MusicPanicFrom = 20f;     // seconds left when it starts to tighten
 
         private enum Wave { Sine, Square, Triangle, Saw, Noise }
 
@@ -33,9 +41,9 @@ namespace ExitLiquidity.Unity
             { W = w; At = at; Len = len; F0 = f0; F1 = f1; Vol = vol; Attack = attack; Decay = decay; }
         }
 
-        private AudioSource _source, _hum;
+        private AudioSource _source, _hum, _music;
         private readonly Dictionary<string, AudioClip> _cache = new Dictionary<string, AudioClip>();
-        private float _humTarget;
+        private float _humTarget, _musicTarget;
         private uint _noise = 22222;
         public bool Muted;
 
@@ -47,6 +55,11 @@ namespace ExitLiquidity.Unity
             _hum.playOnAwake = false;
             _hum.loop = true;
             _hum.volume = 0f;
+            _music = gameObject.AddComponent<AudioSource>();
+            _music.playOnAwake = false;
+            _music.loop = true;
+            _music.volume = 0f;
+            _music.clip = MusicClip(); // render up front so the first layer doesn't hitch
         }
 
         void Update()
@@ -55,6 +68,12 @@ namespace ExitLiquidity.Unity
             float target = Muted ? 0f : _humTarget;
             _hum.volume = Mathf.MoveTowards(_hum.volume, target, HumVolume * Time.unscaledDeltaTime / HumFade);
             if (_hum.volume <= 0f && target <= 0f && _hum.isPlaying) _hum.Stop();
+            if (_music == null) return;
+            float mt = Muted ? 0f : _musicTarget;
+            // fade in over ~1s, cut out in ~0.3s so story cards go quiet fast
+            float rate = mt > _music.volume ? MusicPanicVolume : MusicPanicVolume * 3f;
+            _music.volume = Mathf.MoveTowards(_music.volume, mt, rate * Time.unscaledDeltaTime);
+            if (_music.volume <= 0f && mt <= 0f && _music.isPlaying) _music.Stop();
         }
 
         // ---- the sounds ----
@@ -168,6 +187,34 @@ namespace ExitLiquidity.Unity
                 if (_hum.clip == null) _hum.clip = HumClip();
                 _hum.Play();
             }
+        }
+
+        // Panic music while a layer is live. secondsLeft drives the squeeze:
+        // from MusicPanicFrom seconds left it speeds up and gets a touch
+        // louder, reaching MusicPanicPitch / MusicPanicVolume at zero.
+        public void SetMusic(bool on, float secondsLeft)
+        {
+            if (_music == null) return;
+            float panic = Mathf.Clamp01(1f - secondsLeft / MusicPanicFrom);
+            _musicTarget = on ? Mathf.Lerp(MusicVolume, MusicPanicVolume, panic) : 0f;
+            if (on)
+            {
+                _music.pitch = Mathf.Lerp(1f, MusicPanicPitch, panic);
+                if (!_music.isPlaying)
+                {
+                    if (_music.clip == null) _music.clip = MusicClip();
+                    _music.pitch = 1f;
+                    _music.Play();
+                }
+            }
+        }
+
+        private static AudioClip MusicClip()
+        {
+            var data = MetalLoop.Render();
+            var clip = AudioClip.Create("synth-metal", data.Length, 1, MetalLoop.Rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         // ---- synth ----
