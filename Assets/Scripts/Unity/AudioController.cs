@@ -121,6 +121,16 @@ namespace ExitLiquidity.Unity
             });
         }
 
+        // Shop purchase: a two-coin clink.
+        public void ShopBuySound()
+        {
+            Play("buy-item", new[] {
+                new Note(Wave.Square, 0f, 0.06f, 1319, 1319, 0.07f, 0.001f, 20f),
+                new Note(Wave.Square, 0.06f, 0.22f, 1976, 1976, 0.07f, 0.001f, 9f),
+                new Note(Wave.Sine, 0.06f, 0.30f, 3951, 3951, 0.03f, 0.001f, 12f),
+            });
+        }
+
         public void ClearSound()
         {
             Play("clear", Bell(new[] { 523f, 659f, 784f, 1047f }, 0.09f, 0.10f));

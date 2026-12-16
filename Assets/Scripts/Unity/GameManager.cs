@@ -40,6 +40,13 @@ namespace ExitLiquidity.Unity
                 Debug.LogException(e);
                 throw;
             }
+            _ui.OnIndicatorBought = (d, at) =>
+            {
+                // Unlock-style win: coin sound, gold sparks off the card, the name floats up.
+                _audio.ShopBuySound();
+                _ui.Juice.Burst(at, Palette.Gold, 24);
+                _ui.Juice.FloatText("UNLOCKED: " + d.Name.ToUpperInvariant(), Palette.Gold, at, 24);
+            };
             NewAttractSession();
             _started = true;
         }
@@ -72,7 +79,7 @@ namespace ExitLiquidity.Unity
             s.OnLevelCleared += e =>
             {
                 if (!e.Locked) _audio.ClearSound(); // LOCK IN already played its sting
-                _ui.ShowIntermission(e, s.Run.Credits);
+                _ui.ShowIntermission(e, s);
             };
             s.OnRunEnded += e =>
             {
@@ -164,7 +171,8 @@ namespace ExitLiquidity.Unity
         private bool PressDoesSomething(int dir)
         {
             if (_session.Mode != SessionMode.Playing || _session.Level == null) return false;
-            return _session.Level.Pos == null || _session.Level.Pos.Dir != dir;
+            if (_session.Level.Pos == null) return dir == 1 || _session.Run.Has("short"); // SELL while flat opens a short only with Short Seller
+            return _session.Level.Pos.Dir != dir;
         }
 
         public void OnLock()

@@ -11,7 +11,7 @@ using ExitLiquidity.Core;
 
 namespace ExitLiquidity.Unity
 {
-    public sealed class UiBootstrapper : MonoBehaviour
+    public sealed partial class UiBootstrapper : MonoBehaviour
     {
         public CandleChart Chart;
         public Text LayerText, PriceText, EquityText, TargetText, MultText, TimerText, NewsText, InfoText, PopText, PosText;
@@ -137,7 +137,8 @@ namespace ExitLiquidity.Unity
             NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 18, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
             y += 72 + 8;
             // Info + pop line, straight on the felt
-            InfoText = MakeText(root.transform, "Indicators and items you buy between levels show up here.", 15, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
+            InfoText = MakeText(root.transform, "Indicators you buy between layers show up here.", 15, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
+            BuildOwnedRow(root.transform, y);
             y += 26;
             PopText = MakeText(root.transform, "", 24, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 34), FontStyle.Bold);
             y += 34;
@@ -198,19 +199,20 @@ namespace ExitLiquidity.Unity
             Stretch(interTapImg.rectTransform);
             var interTapBtn = interTap.AddComponent<Button>();
             interTapBtn.transition = Selectable.Transition.None;
-            var storyCard = Card(IntermissionOverlay.transform, 24, 110, 432, 150, Palette.Panel);
+            var storyCard = Card(IntermissionOverlay.transform, 24, 56, 432, 118, Palette.Panel);
             storyCard.GetComponent<Image>().raycastTarget = false;
             _storyCard = storyCard;
             _storyCardShadow = _lastCardShadow;
-            StoryCardText = MakeText(storyCard.transform, "", 26, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(16, 10), new Vector2(400, 130), FontStyle.Bold);
+            StoryCardText = MakeText(storyCard.transform, "", 23, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(16, 8), new Vector2(400, 102), FontStyle.Bold);
             StoryCardText.raycastTarget = false;
             Lift(StoryCardText);
             StoryType = StoryCardText.gameObject.AddComponent<TypeLine>();
             StoryType.Init(StoryCardText);
             interTapBtn.onClick.AddListener(StoryType.Complete);
-            IntermissionText = MakeText(IntermissionOverlay.transform, "", 22, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 300), new Vector2(480, 200));
+            IntermissionText = MakeText(IntermissionOverlay.transform, "", 18, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 186), new Vector2(480, 110));
             IntermissionText.raycastTarget = false;
-            IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(120, 540), new Vector2(240, 64), Palette.Up, gm.OnContinue, 24);
+            BuildShop(IntermissionOverlay.transform, 306);
+            IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(120, 584), new Vector2(240, 64), Palette.Up, gm.OnContinue, 24);
 
             EndOverlay = MakeOverlay(_root, "EndOverlay");
             EndTitleText = MakeText(EndOverlay.transform, "", 54, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 110), new Vector2(480, 90), FontStyle.Bold);
@@ -265,6 +267,8 @@ namespace ExitLiquidity.Unity
             LockButton.interactable = s.CanLockIn(); // ButtonFeel shows the quiet fill when off
             BuyButton.interactable = playing && dir != 1;
             SellButton.interactable = playing && dir != -1;
+
+            RefreshOwned(s);
 
             Chart.SetData(s.Level.Candles, s.Level.Cur,
                 s.Level.Pos != null ? s.Level.Pos.Entry : 0, s.Level.Pos != null, s.Market.Price);
@@ -367,8 +371,10 @@ namespace ExitLiquidity.Unity
             IntroBodyText.text = def.Lore + "\n\n" + chips + "\nTurn " + Core.Money.Format(start) + " into " + Core.Money.Format(target) + " in " + seconds + " seconds.";
         }
 
-        public void ShowIntermission(LevelClearedEvent e, int credits)
+        public void ShowIntermission(LevelClearedEvent e, GameSession s)
         {
+            int credits = s.Run.Credits;
+            RollShop(s);
             HideOverlays();
             Fader(IntermissionOverlay).Show();
             string line = StoryCopy.For(e.LevelIndex);
