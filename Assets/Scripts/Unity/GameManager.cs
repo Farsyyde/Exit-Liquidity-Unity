@@ -124,7 +124,11 @@ namespace ExitLiquidity.Unity
         }
 
         // Tap / Space on a story card, Escape to skip it.
-        public void OnAdvanceStory() { if (_ui.Story != null) _ui.Story.Advance(); }
+        public void OnAdvanceStory()
+        {
+            if (_ui.Story != null) _ui.Story.Advance();
+            if (_ui.StoryType != null) _ui.StoryType.Complete();
+        }
         public void OnSkipStory() { if (_ui.Story != null) _ui.Story.Skip(); }
 
         public void OnStartRun()

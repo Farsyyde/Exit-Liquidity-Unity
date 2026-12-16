@@ -20,6 +20,9 @@ namespace ExitLiquidity.Unity
         public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay, StoryOverlay;
         public BeatCards Story;
         public Juice Juice;
+        public Text StoryCardText;
+        public TypeLine StoryType;
+        private GameObject _storyCard, _storyCardShadow, _lastCardShadow;
         public Text TitleBoardText, IntroTitleText, IntroBodyText, IntermissionText, EndTitleText, EndBodyText;
         public Button IntroGoButton, IntermissionContinueButton, EndAgainButton, EndTitleButton, TitleStartButton;
 
@@ -187,7 +190,26 @@ namespace ExitLiquidity.Unity
             IntroGoButton = MakeButton(IntroOverlay.transform, "OPEN THE CHART", new Vector2(110, 520), new Vector2(260, 64), Palette.Up, gm.OnBeginLevel, 24);
 
             IntermissionOverlay = MakeOverlay(_root, "IntermissionOverlay");
+            // Story card on top of the cleared stats: types out, tap to finish.
+            var interTap = new GameObject("TapToFinish");
+            interTap.transform.SetParent(IntermissionOverlay.transform, false);
+            var interTapImg = interTap.AddComponent<Image>();
+            interTapImg.color = new Color(0, 0, 0, 0);
+            Stretch(interTapImg.rectTransform);
+            var interTapBtn = interTap.AddComponent<Button>();
+            interTapBtn.transition = Selectable.Transition.None;
+            var storyCard = Card(IntermissionOverlay.transform, 24, 110, 432, 150, Palette.Panel);
+            storyCard.GetComponent<Image>().raycastTarget = false;
+            _storyCard = storyCard;
+            _storyCardShadow = _lastCardShadow;
+            StoryCardText = MakeText(storyCard.transform, "", 26, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(16, 10), new Vector2(400, 130), FontStyle.Bold);
+            StoryCardText.raycastTarget = false;
+            Lift(StoryCardText);
+            StoryType = StoryCardText.gameObject.AddComponent<TypeLine>();
+            StoryType.Init(StoryCardText);
+            interTapBtn.onClick.AddListener(StoryType.Complete);
             IntermissionText = MakeText(IntermissionOverlay.transform, "", 22, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 300), new Vector2(480, 200));
+            IntermissionText.raycastTarget = false;
             IntermissionContinueButton = MakeButton(IntermissionOverlay.transform, "NEXT LAYER", new Vector2(120, 540), new Vector2(240, 64), Palette.Up, gm.OnContinue, 24);
 
             EndOverlay = MakeOverlay(_root, "EndOverlay");
@@ -349,6 +371,10 @@ namespace ExitLiquidity.Unity
         {
             HideOverlays();
             Fader(IntermissionOverlay).Show();
+            string line = StoryCopy.For(e.LevelIndex);
+            _storyCard.SetActive(line.Length > 0);
+            _storyCardShadow.SetActive(line.Length > 0);
+            StoryType.Play(line);
             IntermissionText.text = "LAYER " + (8 - e.LevelIndex) + " CLEARED\n\nBank " + Core.Money.Format(e.Bank) + " against a " + Core.Money.Format(e.Target) + " target.\nAlpha earned: +" + e.CreditsEarned + " (total " + credits + ").";
         }
 
@@ -394,6 +420,7 @@ namespace ExitLiquidity.Unity
             si.color = new Color(0, 0, 0, 0.45f);
             si.raycastTarget = false;
             Place(si.rectTransform, x, yTop + 4, w, h);
+            _lastCardShadow = sh;
 
             var go = Panel(parent, x, yTop, w, h, color);
             go.name = "Card";
