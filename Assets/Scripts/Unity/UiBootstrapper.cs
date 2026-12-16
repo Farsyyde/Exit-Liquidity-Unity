@@ -19,6 +19,7 @@ namespace ExitLiquidity.Unity
         public Button BuyButton, SellButton, LockButton, MenuButton;
         public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay, StoryOverlay;
         public BeatCards Story;
+        public Juice Juice;
         public Text TitleBoardText, IntroTitleText, IntroBodyText, IntermissionText, EndTitleText, EndBodyText;
         public Button IntroGoButton, IntermissionContinueButton, EndAgainButton, EndTitleButton, TitleStartButton;
 
@@ -194,6 +195,25 @@ namespace ExitLiquidity.Unity
             EndBodyText = MakeText(EndOverlay.transform, "", 19, Palette.Cream, TextAnchor.MiddleCenter, new Vector2(0, 260), new Vector2(480, 220));
             EndAgainButton = MakeButton(EndOverlay.transform, "PLAY AGAIN", new Vector2(70, 540), new Vector2(170, 60), Palette.Up, gm.OnStartRun, 22);
             EndTitleButton = MakeButton(EndOverlay.transform, "TITLE", new Vector2(260, 540), new Vector2(150, 60), Palette.PanelEdge, gm.OnTitle, 22);
+
+            // Effects layer on top of everything, overlays included, so a
+            // LOCK IN burst plays over the layer-cleared card as it fades in.
+            var fxGo = new GameObject("Fx");
+            fxGo.transform.SetParent(_root, false);
+            var fxRt = fxGo.AddComponent<RectTransform>();
+            Stretch(fxRt);
+            var flashGo = new GameObject("Flash");
+            flashGo.transform.SetParent(fxGo.transform, false);
+            var flash = flashGo.AddComponent<Image>();
+            flash.color = new Color(0, 0, 0, 0);
+            flash.raycastTarget = false;
+            Stretch(flash.rectTransform);
+            Juice = root.AddComponent<Juice>();
+            Juice.Init(rt, fxRt, flash, Font);
+
+            // Texts that get punched scale around a sensible point.
+            RePivot(EquityText.rectTransform, new Vector2(0f, 0.5f));
+            RePivot(PopText.rectTransform, new Vector2(0.5f, 0.5f));
         }
 
         public void Refresh(GameSession s)
@@ -205,6 +225,7 @@ namespace ExitLiquidity.Unity
             double eq = s.Level.Equity(s.Market.Price);
             EquityText.text = Core.Money.Format(eq);
             EquityText.color = eq >= s.Level.Target ? Palette.Up : (eq < s.Level.Start * 0.999 ? Palette.Down : Palette.Cream);
+            EquityJuice(s, eq);
             TargetText.text = Core.Money.Format(s.Level.Target);
             MultText.text = "x" + Core.TradingEngine.StreakMultiplier(s.Run).ToString("0.0");
             int left = System.Math.Max(0, s.TicksLeft);
@@ -238,6 +259,40 @@ namespace ExitLiquidity.Unity
             PopText.text = title + (string.IsNullOrEmpty(sub) ? "" : "  " + sub);
             PopText.color = kind == "down" ? Palette.Down : kind == "blue" ? Palette.Blue : kind == "gold" ? Palette.Gold : Palette.Up;
             _popTimer = 1.6f;
+            if (Juice != null) Juice.PunchScale(PopText.transform, kind == "down" ? 0.2f : 0.3f);
+        }
+
+        // Number pops on equity changes: while a level is live, every 1% of the
+        // starting bank that equity moves floats up off the EQUITY value
+        // (green up, red down), at most a few a second. A single-frame swing
+        // of 4% or more also shakes the screen a little.
+        private LevelSession _eqLevel;
+        private double _lastEq, _eqAcc;
+        private float _eqCooldown;
+        private const double PopStep = 0.01, SwingStep = 0.04;
+        private const float PopGap = 0.30f;
+
+        private void EquityJuice(GameSession s, double eq)
+        {
+            if (Juice == null) return;
+            if (!ReferenceEquals(_eqLevel, s.Level) || s.Mode != SessionMode.Playing)
+            {
+                _eqLevel = s.Level; _lastEq = eq; _eqAcc = 0; _eqCooldown = 0;
+                return;
+            }
+            double unit = System.Math.Max(0.01, s.Level.Start);
+            double d = eq - _lastEq;
+            _lastEq = eq;
+            _eqAcc += d;
+            if (System.Math.Abs(d) >= unit * SwingStep) Juice.Shake(6f, 0.25f);
+            _eqCooldown -= Time.unscaledDeltaTime;
+            if (_eqCooldown > 0 || System.Math.Abs(_eqAcc) < unit * PopStep) return;
+            bool up = _eqAcc > 0;
+            Juice.FloatText((up ? "+" : "-") + Core.Money.Format(System.Math.Abs(_eqAcc)), up ? Palette.Up : Palette.Down,
+                EquityText.rectTransform.TransformPoint(new Vector3(70f, 0f, 0f)), 22);
+            Juice.PunchScale(EquityText.transform, 0.14f);
+            _eqAcc = 0;
+            _eqCooldown = PopGap;
         }
 
         public void AddNews(string text, bool fake)
@@ -370,6 +425,15 @@ namespace ExitLiquidity.Unity
             raw.raycastTarget = false;
             Stretch(raw.rectTransform);
             return raw;
+        }
+
+        // Change a rect's pivot without moving it on screen.
+        private static void RePivot(RectTransform rt, Vector2 pivot)
+        {
+            var old = rt.pivot;
+            var size = rt.sizeDelta;
+            rt.pivot = pivot;
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x + (pivot.x - old.x) * size.x, rt.anchoredPosition.y + (pivot.y - old.y) * size.y);
         }
 
         private static void Place(RectTransform rt, float x, float yTop, float w, float h)

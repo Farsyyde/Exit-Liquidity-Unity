@@ -60,7 +60,15 @@ namespace ExitLiquidity.Unity
                 _ui.AddNews(h.Text, h.Fake);
                 _audio.HeadlineSound(false);
             };
-            s.OnPop += p => _ui.ShowPop(p.Title, p.Sub, p.Kind);
+            s.OnPop += p =>
+            {
+                _ui.ShowPop(p.Title, p.Sub, p.Kind);
+                if (p.Title == "LIQUIDATED")
+                {
+                    _ui.Juice.Shake(16f, 0.5f);
+                    _ui.Juice.Flash(Palette.Down, 0.25f, 0.4f);
+                }
+            };
             s.OnLevelCleared += e =>
             {
                 _audio.ClearSound();
@@ -69,6 +77,12 @@ namespace ExitLiquidity.Unity
             s.OnRunEnded += e =>
             {
                 if (e.Won) _audio.WinSound(s.Run.Streak); else _audio.LoseSound();
+                if (!e.Won)
+                {
+                    // Margin called: the hardest hit in the game.
+                    _ui.Juice.Shake(18f, 0.6f);
+                    _ui.Juice.Flash(Palette.Down, 0.3f, 0.45f);
+                }
                 int rank = LocalBoard.Record(e.Won, e.LayersCleared, e.Bank, e.Trades, e.Best, e.Seed);
                 _ui.ShowEnd(e, rank);
             };
@@ -144,8 +158,17 @@ namespace ExitLiquidity.Unity
             {
                 _session.PressLock();
                 _audio.LockSound();
+                // LOCK IN should feel like a win: gold sparks, a warm flash, a nudge.
+                _ui.Juice.Burst(_ui.LockButton.transform.position, Palette.Gold, 40);
+                _ui.Juice.Flash(Palette.Gold, 0.22f, 0.35f);
+                _ui.Juice.Shake(5f, 0.2f);
             }
         }
+
+        // Keyboard versions also play the key's press animation.
+        public void KeyBuy() { UiBootstrapper.Pulse(_ui.BuyButton); OnBuy(); }
+        public void KeySell() { UiBootstrapper.Pulse(_ui.SellButton); OnSell(); }
+        public void KeyLock() { UiBootstrapper.Pulse(_ui.LockButton); OnLock(); }
 
         public void OnContinue()
         {
