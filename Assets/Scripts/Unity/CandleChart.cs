@@ -96,6 +96,23 @@ namespace ExitLiquidity.Unity
             }
 
             float x0 = pw - cs.Count * cw;
+            // Glow pass first, so every candle sits in a soft halo of its own
+            // colour and reads lit rather than drawn. The forming candle
+            // glows brighter and breathes.
+            float breathe = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
+            for (int k = 0; k < cs.Count; k++)
+            {
+                var c = cs[k];
+                float x = x0 + k * cw;
+                bool up = c.C >= c.O;
+                bool live = k == cs.Count - 1 && _cur != null;
+                float spread = live ? 4f + 2f * breathe : 2.5f;
+                float a = live ? 0.30f + 0.15f * breathe : 0.16f;
+                Color halo = WithAlpha(up ? Palette.Up : Palette.Down, a);
+                float yt = y(System.Math.Max(c.O, c.C));
+                float yb = y(System.Math.Min(c.O, c.C));
+                Quad(vh, x + 1 - spread, yt - spread, System.Math.Max(2, cw - 2) + spread * 2, System.Math.Max(1.5f, yb - yt) + spread * 2, halo);
+            }
             for (int k = 0; k < cs.Count; k++)
             {
                 var c = cs[k];
@@ -112,6 +129,7 @@ namespace ExitLiquidity.Unity
             if (_hasPos)
             {
                 float ye = y(_entry);
+                GlowLine(vh, ye, pw, 7f, WithAlpha(Palette.Gold, 0.22f));
                 Quad(vh, 0, ye - 0.75f, pw, 1.5f, Palette.Gold);
             }
 
@@ -119,9 +137,35 @@ namespace ExitLiquidity.Unity
             float yp = Mathf.Clamp(y(_price), top + 8, h - bot - 8);
             bool upNow = cs[cs.Count - 1].C >= cs[cs.Count - 1].O;
             Color pc = upNow ? Palette.Up : Palette.Down;
+            GlowLine(vh, yp, pw, 9f, WithAlpha(pc, 0.30f));
             Quad(vh, 0, yp - 0.75f, pw, 1.5f, pc);
             Quad(vh, pw + 1, yp - 9, gut - 3, 18, pc);
         }
+
+        // A soft horizontal glow: full colour on the line, fading to clear
+        // `half` units above and below it.
+        private void GlowLine(VertexHelper vh, float yLine, float w, float half, Color col)
+        {
+            Color clear = WithAlpha(col, 0f);
+            QuadV(vh, 0, yLine - half, w, half, clear, col);
+            QuadV(vh, 0, yLine, w, half, col, clear);
+        }
+
+        // Quad with a vertical colour gradient (top colour to bottom colour).
+        private void QuadV(VertexHelper vh, float x, float y, float w, float h, Color top, Color bottom)
+        {
+            if (w <= 0 || h <= 0) return;
+            int start = vh.currentVertCount;
+            float x0 = _ox + x, y0 = _oy - y;
+            vh.AddVert(new Vector3(x0, y0, 0), top, Vector2.zero);
+            vh.AddVert(new Vector3(x0, y0 - h, 0), bottom, Vector2.zero);
+            vh.AddVert(new Vector3(x0 + w, y0 - h, 0), bottom, Vector2.zero);
+            vh.AddVert(new Vector3(x0 + w, y0, 0), top, Vector2.zero);
+            vh.AddTriangle(start, start + 1, start + 2);
+            vh.AddTriangle(start, start + 2, start + 3);
+        }
+
+        private static Color WithAlpha(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
 
         private void Quad(VertexHelper vh, float x, float y, float w, float h, Color col)
         {

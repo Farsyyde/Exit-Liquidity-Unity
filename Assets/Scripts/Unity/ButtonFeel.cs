@@ -1,11 +1,11 @@
-// Exit Liquidity v2 — Unity layer.
-// Button states + press feedback (super-premium brief, prompt 3).
-// Owns the button's fill and label color so every state reads clearly:
-//   enabled  : its own color, a touch dimmed at rest
-//   hover    : full brightness
-//   pressed  : darker fill and a quick scale to 96%
-//   disabled : quiet panel fill, faded label, no hover or press response
-// Motion is fast and subtle (about 80-120ms), never bouncy.
+// Exit Liquidity v2: Unity layer.
+// Chunky, tactile buttons (Balatro-feel brief, item 2). Each button is a
+// coloured face sitting on a darker lip, like a physical key:
+//   enabled  : face raised on its lip, full colour, a touch brighter on hover
+//   pressed  : face drops onto the lip and the whole key squashes (wider,
+//              shorter), then springs back with a little overshoot on release
+//   disabled : face sunk flat, dark panel fill, faded label, no response
+// The spring is frame-rate independent and uses unscaled time.
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -15,29 +15,45 @@ namespace ExitLiquidity.Unity
     [DisallowMultipleComponent]
     public sealed class ButtonFeel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
     {
-        private const float PressedScale = 0.96f;
-        private const float ScaleTime = 0.08f;  // seconds for a full press / release
-        private const float ColorTime = 0.12f;  // seconds for a full color change
+        public const float LipHeight = 6f;      // canvas units of lip under a raised face
+        private const float SquashX = 1.05f;    // pressed width
+        private const float SquashY = 0.90f;    // pressed height
+        private const float Stiffness = 700f;   // spring pull
+        private const float Damping = 24f;      // under critical (~53) so it overshoots a little
+        private const float ColorTime = 0.10f;  // seconds for a full colour change
+        private const float SinkTime = 0.05f;   // seconds for the face to drop onto the lip
 
         private Button _button;
-        private Image _fill;
+        private Image _face, _lip;
+        private RectTransform _faceRt;
         private Text _label;
         private Color _base;
         private Color _labelColor;
         private bool _hover, _down;
-        private float _scale = 1f;
-        private Color _fillNow, _labelNow;
+        private Vector2 _scale = new Vector2(1, 1), _vel;
+        private float _sink; // 0 raised, 1 flat on the lip
+        private Color _faceNow, _lipNow, _labelNow;
         private bool _snapped;
 
-        public void Init(Button button, Image fill, Text label, Color baseColor, Color labelColor)
+        public void Init(Button button, Image face, Image lip, Text label, Color baseColor, Color labelColor)
         {
             _button = button;
-            _fill = fill;
+            _face = face;
+            _faceRt = face.rectTransform;
+            _lip = lip;
             _label = label;
             _base = baseColor;
             _labelColor = labelColor;
-            _button.transition = Selectable.Transition.None; // colors handled here
+            _button.transition = Selectable.Transition.None; // colours handled here
             _snapped = false;
+        }
+
+        // Play the press-and-release once without a pointer (keyboard B / S / L).
+        public void Pulse()
+        {
+            if (_button == null || !_button.interactable) return;
+            _scale = new Vector2(SquashX, SquashY);
+            _sink = 1f;
         }
 
         void Update()
@@ -46,47 +62,57 @@ namespace ExitLiquidity.Unity
             bool on = _button.interactable;
             if (!on) _down = false;
 
-            Color fillTarget, labelTarget;
+            Color faceTarget, lipTarget, labelTarget;
+            float sinkTarget;
             if (!on)
             {
-                fillTarget = Palette.PanelEdge;
-                labelTarget = new Color(_labelColor.r, _labelColor.g, _labelColor.b, 0.4f);
-                if (_labelColor.r < 0.5f) labelTarget = new Color(Palette.Dim.r, Palette.Dim.g, Palette.Dim.b, 0.55f); // dark ink is unreadable on the quiet fill
-            }
-            else if (_down)
-            {
-                fillTarget = Shade(_base, 0.80f);
-                labelTarget = _labelColor;
+                faceTarget = Palette.Panel;
+                lipTarget = Palette.Panel;
+                labelTarget = new Color(Palette.Dim.r, Palette.Dim.g, Palette.Dim.b, 0.45f);
+                sinkTarget = 1f;
             }
             else
             {
-                fillTarget = _hover ? _base : Shade(_base, 0.92f);
+                faceTarget = _down ? Shade(_base, 0.86f) : (_hover ? Brighten(_base, 0.10f) : _base);
+                lipTarget = Shade(_base, 0.50f);
                 labelTarget = _labelColor;
+                sinkTarget = _down ? 1f : 0f;
             }
 
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             if (!_snapped)
             {
-                _fillNow = fillTarget; _labelNow = labelTarget; _snapped = true;
+                _faceNow = faceTarget; _lipNow = lipTarget; _labelNow = labelTarget; _sink = sinkTarget; _snapped = true;
             }
             else
             {
                 float k = Mathf.Clamp01(dt / ColorTime);
-                _fillNow = Color.Lerp(_fillNow, fillTarget, k);
+                _faceNow = Color.Lerp(_faceNow, faceTarget, k);
+                _lipNow = Color.Lerp(_lipNow, lipTarget, k);
                 _labelNow = Color.Lerp(_labelNow, labelTarget, k);
+                _sink = Mathf.MoveTowards(_sink, sinkTarget, dt / SinkTime);
             }
-            _fill.color = _fillNow;
+            _face.color = _faceNow;
+            _lip.color = _lipNow;
             if (_label != null) _label.color = _labelNow;
 
-            float target = _down ? PressedScale : 1f;
-            _scale = Mathf.MoveTowards(_scale, target, dt * (1f - PressedScale) / ScaleTime);
-            transform.localScale = new Vector3(_scale, _scale, 1f);
+            // Face sits LipHeight above the bottom edge; sinking drops it onto the lip.
+            float drop = _sink * (LipHeight - 1f);
+            _faceRt.offsetMin = new Vector2(0, LipHeight - drop);
+            _faceRt.offsetMax = new Vector2(0, -drop);
+
+            // Squash and spring back.
+            var target = _down ? new Vector2(SquashX, SquashY) : new Vector2(1, 1);
+            _vel = _vel + (new Vector2(target.x - _scale.x, target.y - _scale.y) * Stiffness - _vel * Damping) * dt;
+            _scale = _scale + _vel * dt;
+            transform.localScale = new Vector3(_scale.x, _scale.y, 1f);
         }
 
         void OnDisable()
         {
             // Overlay buttons get hidden mid-press; come back clean.
-            _down = false; _hover = false; _scale = 1f; _snapped = false;
+            _down = false; _hover = false; _snapped = false;
+            _scale = new Vector2(1, 1); _vel = Vector2.zero;
             transform.localScale = Vector3.one;
         }
 
@@ -96,5 +122,6 @@ namespace ExitLiquidity.Unity
         public void OnPointerExit(PointerEventData e) { _hover = false; _down = false; }
 
         private static Color Shade(Color c, float f) { return new Color(c.r * f, c.g * f, c.b * f, c.a); }
+        private static Color Brighten(Color c, float f) { return new Color(c.r + (1 - c.r) * f, c.g + (1 - c.g) * f, c.b + (1 - c.b) * f, c.a); }
     }
 }

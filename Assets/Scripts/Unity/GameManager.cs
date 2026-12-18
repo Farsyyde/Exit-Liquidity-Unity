@@ -15,6 +15,17 @@ namespace ExitLiquidity.Unity
         private int _lastTickBeepLeft = -1;
         private bool _started;
 
+        // 3-beat intro before the first chart (Balatro-feel brief, item 1).
+        // Copy is Dom's, word for word. Each beat moves on after 3.2s if
+        // nobody taps, so the whole thing is under 10s.
+        private static readonly string[] IntroBeats =
+        {
+            "You start at Layer 8, <color=#fe5f55>THE BOTTOM</color>.\nEight layers between you and <color=#4bc292>REALITY</color>.",
+            "45 seconds a layer.\n<color=#4bc292>BUY</color> low, <color=#fe5f55>SELL</color> high,\n<color=#f5b83d>LOCK IN</color> to keep what you made.",
+            "Clear the target to climb.\nMiss it and the market keeps you.",
+        };
+        private const float IntroSecondsPerBeat = 3.2f;
+
         void Awake()
         {
             _audio = gameObject.AddComponent<AudioController>();
@@ -29,6 +40,13 @@ namespace ExitLiquidity.Unity
                 Debug.LogException(e);
                 throw;
             }
+            _ui.OnIndicatorBought = (d, at) =>
+            {
+                // Unlock-style win: coin sound, gold sparks off the card, the name floats up.
+                _audio.ShopBuySound();
+                _ui.Juice.Burst(at, Palette.Gold, 24);
+                _ui.Juice.FloatText("UNLOCKED: " + d.Name.ToUpperInvariant(), Palette.Gold, at, 24);
+            };
             NewAttractSession();
             _started = true;
         }
@@ -46,18 +64,32 @@ namespace ExitLiquidity.Unity
         {
             s.OnHeadline += h =>
             {
-                _ui.AddNews(h.Text, h.Fake);
+                _ui.AddNews(ParodyHeadlines.Rewrite(h.Text, s.Level != null ? s.Level.Def.Ticker : null), h.Fake);
                 _audio.HeadlineSound(false);
             };
-            s.OnPop += p => _ui.ShowPop(p.Title, p.Sub, p.Kind);
+            s.OnPop += p =>
+            {
+                _ui.ShowPop(p.Title, p.Sub, p.Kind);
+                if (p.Title == "LIQUIDATED")
+                {
+                    _ui.Juice.Shake(16f, 0.5f);
+                    _ui.Juice.Flash(Palette.Down, 0.25f, 0.4f);
+                }
+            };
             s.OnLevelCleared += e =>
             {
-                _audio.ClearSound();
-                _ui.ShowIntermission(e, s.Run.Credits);
+                if (!e.Locked) _audio.ClearSound(); // LOCK IN already played its sting
+                _ui.ShowIntermission(e, s);
             };
             s.OnRunEnded += e =>
             {
                 if (e.Won) _audio.WinSound(s.Run.Streak); else _audio.LoseSound();
+                if (!e.Won)
+                {
+                    // Margin called: the hardest hit in the game.
+                    _ui.Juice.Shake(18f, 0.6f);
+                    _ui.Juice.Flash(Palette.Down, 0.3f, 0.45f);
+                }
                 int rank = LocalBoard.Record(e.Won, e.LayersCleared, e.Bank, e.Trades, e.Best, e.Seed);
                 _ui.ShowEnd(e, rank);
             };
@@ -74,14 +106,18 @@ namespace ExitLiquidity.Unity
                 _session.Tick();
             }
 
-            // Low-time warning beeps (last 5s, every second), like the web game.
-            if (_session.Mode == SessionMode.Playing)
+            // Timer tension: a tick every second for the last 10s, climbing in
+            // pitch and volume. The ambient hum runs only while a layer is live.
+            bool live = _session.Mode == SessionMode.Playing;
+            _audio.SetHum(live);
+            _audio.SetMusic(live, live ? _session.TicksLeft / 10f : 0f);
+            if (live)
             {
                 int left = _session.TicksLeft;
-                if (left <= 50 && left > 0 && left % 10 == 0 && left != _lastTickBeepLeft)
+                if (left <= 100 && left > 0 && left % 10 == 0 && left != _lastTickBeepLeft)
                 {
                     _lastTickBeepLeft = left;
-                    _audio.TickSound();
+                    _audio.TensionTick(left / 10);
                 }
             }
 
@@ -89,6 +125,23 @@ namespace ExitLiquidity.Unity
         }
 
         // ---- button actions (also called from InputController) ----
+        // START RUN on the title screen: the 3-beat intro, then the layer card.
+        // PLAY AGAIN on the end screen goes straight to the layer card.
+        public void OnStartRunFromTitle()
+        {
+            _session.StartRun();
+            _audio.BuySound();
+            _ui.ShowStory(IntroBeats, IntroSecondsPerBeat, ShowIntroForCurrentLevel);
+        }
+
+        // Tap / Space on a story card, Escape to skip it.
+        public void OnAdvanceStory()
+        {
+            if (_ui.Story != null) _ui.Story.Advance();
+            if (_ui.StoryType != null) _ui.StoryType.Complete();
+        }
+        public void OnSkipStory() { if (_ui.Story != null) _ui.Story.Skip(); }
+
         public void OnStartRun()
         {
             _session.StartRun();
@@ -102,16 +155,25 @@ namespace ExitLiquidity.Unity
             _session.BeginLevel();
         }
 
+        // Every press that does something answers with its sound: BUY while
+        // flat or short, SELL while flat or long (same rule as the keys' live state).
         public void OnBuy()
         {
-            if (_session.Level.Pos == null) _audio.BuySound();
+            if (PressDoesSomething(1)) _audio.BuySound();
             _session.PressBuy();
         }
 
         public void OnSell()
         {
-            if (_session.Level.Pos == null) _audio.SellSound();
+            if (PressDoesSomething(-1)) _audio.SellSound();
             _session.PressSell();
+        }
+
+        private bool PressDoesSomething(int dir)
+        {
+            if (_session.Mode != SessionMode.Playing || _session.Level == null) return false;
+            if (_session.Level.Pos == null) return dir == 1 || _session.Run.Has("short"); // SELL while flat opens a short only with Short Seller
+            return _session.Level.Pos.Dir != dir;
         }
 
         public void OnLock()
@@ -120,8 +182,17 @@ namespace ExitLiquidity.Unity
             {
                 _session.PressLock();
                 _audio.LockSound();
+                // LOCK IN should feel like a win: gold sparks, a warm flash, a nudge.
+                _ui.Juice.Burst(_ui.LockButton.transform.position, Palette.Gold, 40);
+                _ui.Juice.Flash(Palette.Gold, 0.22f, 0.35f);
+                _ui.Juice.Shake(5f, 0.2f);
             }
         }
+
+        // Keyboard versions also play the key's press animation.
+        public void KeyBuy() { UiBootstrapper.Pulse(_ui.BuyButton); OnBuy(); }
+        public void KeySell() { UiBootstrapper.Pulse(_ui.SellButton); OnSell(); }
+        public void KeyLock() { UiBootstrapper.Pulse(_ui.LockButton); OnLock(); }
 
         public void OnContinue()
         {
@@ -131,6 +202,7 @@ namespace ExitLiquidity.Unity
 
         public void OnMenu()
         {
+            if (_ui.Story != null) _ui.Story.Stop(); // drop a running intro without opening the layer card
             _session.QuitToTitle();
             _ui.ShowTitle(LocalBoard.Read());
             _ui.AddNews("The wire is quiet. Headlines land here before the chart moves.", false);
