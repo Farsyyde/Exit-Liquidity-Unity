@@ -353,3 +353,45 @@ Dump-flavored:
 Captor meta:
 - "Half these headlines are mine. The other half might as well be."
 - "You are not trading the coin. You are trading each other."
+
+## Powerups/boons interface brief Dec 18, 2026 (Dom, first post-submit build item)
+
+Dom, Dec 17 playtest: "make the power ups/boones appear more in the
+interface and make them fun". Fellowship submitted Dec 18, PR #6
+polish merged to main, tests 1178/0. This is the next build item.
+Branch + PR, merge only after Dom playtests. Core untouched unless
+a gap is proven; tests stay 1178/0 or grow.
+
+Where we are: Core honors all 23 indicators and 5 consumables.
+Shop exists: 3-card choice between layers, owned indicators shown
+as glyph chips. Problem: during trading the owned build is nearly
+invisible, and when an indicator triggers the player cannot tell.
+
+Build:
+1. Owned build prominent in HUD during trading. Shelf or chip row
+   with readable names and one-line effects, not tiny glyphs alone.
+   Player should glance and know their build mid-run. 540x960
+   portrait, nothing clipped, chart and BUY/SELL/LOCK IN keep
+   priority.
+2. Activation feedback. When an indicator triggers: pop on its
+   chip, a sound, and a small chart annotation naming what fired
+   (for example "Dip Sniper +$12"). Juice, not noise; respect the
+   existing motion rules (0.15 to 0.25s, never bouncy).
+3. Shop cards tactile. Clear effect text, price vs alpha earned
+   readable at a glance, owned state obvious, reroll or skip if
+   Core supports it. Balatro/CloverPit feel, same design system.
+4. Consumables as tappable buttons during trading IF Core usage
+   code exists. If it does not, flag the exact gap in the PR
+   instead of inventing rules. Captor props flavor where fitting:
+   cigarettes, whiskey, energy drinks as consumable skins. KEPT
+   stays KEPT, no mint or NFT language.
+5. Indicator slot cap vs unlimited is Dom's open call. Propose a
+   cap with reasoning in the PR (Sticky Note Seed is held out
+   today because there is no cap), do not decide it in code.
+
+Housekeeping, do not revert: GraphicsSettings Always Included
+Shaders (UI/Default + Sprites/Default) was fixed on Dom's Mac for
+the Fellowship WebGL build and lives only there until he commits
+it. If your branch touches ProjectSettings, keep
+m_AlwaysIncludedShaders non-empty or the next WebGL export goes
+magenta. Player Settings Company DosYDos, Product Exit Liquidity.
