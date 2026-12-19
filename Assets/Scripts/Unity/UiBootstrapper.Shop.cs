@@ -32,6 +32,8 @@ namespace ExitLiquidity.Unity
         private readonly bool[] _bought = new bool[Offers];
         private readonly Button[] _shopBtn = new Button[Offers];
         private readonly Text[] _shopGlyph = new Text[Offers], _shopName = new Text[Offers], _shopDesc = new Text[Offers], _shopCost = new Text[Offers];
+        private readonly Text[] _shopStamp = new Text[Offers];
+        private readonly ShopCardFeel[] _shopFeel = new ShopCardFeel[Offers];
         private Text _shopHeader;
 
         // ---- build ----
@@ -52,6 +54,19 @@ namespace ExitLiquidity.Unity
                 _shopDesc[i] = ShopText(face, 13, Palette.Dim, new Vector2(8, 102), new Vector2(124, 68));
                 _shopDesc[i].fontStyle = FontStyle.Normal;
                 _shopCost[i] = ShopText(face, 18, Palette.Gold, new Vector2(0, 172), new Vector2(140, 26));
+                // OWNED stamp, slapped across the card once it's bought.
+                _shopStamp[i] = ShopText(face, 30, Palette.Gold, new Vector2(0, 80), new Vector2(140, 44));
+                var srt = _shopStamp[i].rectTransform;
+                srt.pivot = new Vector2(0.5f, 0.5f);
+                srt.anchoredPosition = new Vector2(70f, -102f);
+                srt.localEulerAngles = new Vector3(0f, 0f, 12f);
+                var so = _shopStamp[i].gameObject.AddComponent<Outline>();
+                so.effectColor = new Color(Palette.Ink.r, Palette.Ink.g, Palette.Ink.b, 0.9f);
+                so.effectDistance = new Vector2(2f, -2f);
+                _shopStamp[i].text = "OWNED";
+                _shopStamp[i].gameObject.SetActive(false);
+                _shopFeel[i] = btn.gameObject.AddComponent<ShopCardFeel>();
+                _shopFeel[i].Init(btn, i * 2.1f);
             }
         }
 
@@ -91,6 +106,7 @@ namespace ExitLiquidity.Unity
             s.Run.Indicators.Add(d.Id);
             _bought[i] = true;
             RefreshShop();
+            if (Juice != null) Juice.PunchScale(_shopStamp[i].transform, 0.35f);
             if (OnIndicatorBought != null) OnIndicatorBought(d, _shopBtn[i].transform.position);
         }
 
@@ -98,7 +114,7 @@ namespace ExitLiquidity.Unity
         {
             var s = _shopSession;
             int credits = s != null ? s.Run.Credits : 0;
-            _shopHeader.text = "SPEND ALPHA \u00B7 " + credits + " LEFT";
+            _shopHeader.text = "SPEND ALPHA \u00B7 YOU HAVE " + credits;
             for (int i = 0; i < Offers; i++)
             {
                 var d = _offer[i];
@@ -111,11 +127,16 @@ namespace ExitLiquidity.Unity
                 _shopGlyph[i].text = d.Glyph;
                 _shopName[i].text = d.Name.ToUpperInvariant();
                 _shopDesc[i].text = (d.Cursed ? "CURSED. " : "") + d.Description;
-                _shopCost[i].text = _bought[i] ? "OWNED" : d.Cost + " ALPHA";
+                // Price against what you hold, at a glance: the cost when you
+                // can pay it, how much you're short when you can't.
+                _shopCost[i].text = _bought[i] ? "IN YOUR BUILD" : (afford ? d.Cost + " ALPHA" : "NEED " + (d.Cost - credits) + " MORE");
+                _shopStamp[i].gameObject.SetActive(_bought[i]);
+                _shopFeel[i].Still = _bought[i] || !afford;
                 _shopGlyph[i].color = Fade(d.Cursed ? Palette.Down : Palette.Gold, a);
                 _shopName[i].color = Fade(d.Cursed ? Palette.Down : Palette.Cream, a);
                 _shopDesc[i].color = Fade(Palette.Dim, a);
-                _shopCost[i].color = Fade(_bought[i] ? Palette.Up : Palette.Gold, a);
+                _shopCost[i].color = _bought[i] ? Palette.Up : (afford ? Palette.Gold : Fade(Palette.Down, 0.8f));
+                if (_bought[i]) { _shopGlyph[i].color = Fade(Palette.Gold, 0.35f); _shopName[i].color = Fade(Palette.Cream, 0.5f); _shopDesc[i].color = Fade(Palette.Dim, 0.5f); }
             }
         }
 
