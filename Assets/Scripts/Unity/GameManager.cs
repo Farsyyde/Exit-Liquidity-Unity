@@ -11,6 +11,7 @@ namespace ExitLiquidity.Unity
         private GameSession _session;
         private UiBootstrapper _ui;
         private AudioController _audio;
+        private BuildFx _fx;
         private float _accMs;
         private int _lastTickBeepLeft = -1;
         private bool _started;
@@ -40,6 +41,8 @@ namespace ExitLiquidity.Unity
                 Debug.LogException(e);
                 throw;
             }
+            _fx = gameObject.AddComponent<BuildFx>();
+            _fx.Init(_ui, _audio);
             _ui.OnIndicatorBought = (d, at) =>
             {
                 // Unlock-style win: coin sound, gold sparks off the card, the name floats up.
@@ -66,7 +69,9 @@ namespace ExitLiquidity.Unity
             {
                 _ui.AddNews(ParodyHeadlines.Rewrite(h.Text, s.Level != null ? s.Level.Def.Ticker : null), h.Fake);
                 _audio.HeadlineSound(false);
+                _fx.OnHeadline(s, h.Fake);
             };
+            s.OnTradeClosed += r => _fx.OnClosed(s, r);
             s.OnPop += p =>
             {
                 _ui.ShowPop(p.Title, p.Sub, p.Kind);
@@ -129,6 +134,7 @@ namespace ExitLiquidity.Unity
         // PLAY AGAIN on the end screen goes straight to the layer card.
         public void OnStartRunFromTitle()
         {
+            _fx.Clear();
             _session.StartRun();
             _audio.BuySound();
             _ui.ShowStory(IntroBeats, IntroSecondsPerBeat, ShowIntroForCurrentLevel);
@@ -144,6 +150,7 @@ namespace ExitLiquidity.Unity
 
         public void OnStartRun()
         {
+            _fx.Clear();
             _session.StartRun();
             ShowIntroForCurrentLevel();
             _audio.BuySound();
@@ -153,20 +160,28 @@ namespace ExitLiquidity.Unity
         {
             _ui.HideOverlays();
             _session.BeginLevel();
+            _fx.OnLevelBegin(_session);
         }
 
         // Every press that does something answers with its sound: BUY while
         // flat or short, SELL while flat or long (same rule as the keys' live state).
-        public void OnBuy()
-        {
-            if (PressDoesSomething(1)) _audio.BuySound();
-            _session.PressBuy();
-        }
+        public void OnBuy() { Press(1); }
+        public void OnSell() { Press(-1); }
 
-        public void OnSell()
+        private void Press(int dir)
         {
-            if (PressDoesSomething(-1)) _audio.SellSound();
-            _session.PressSell();
+            // Ape Mode holds a fresh trade for 2s: the close does nothing, so
+            // say why on the build shelf instead of playing the trade sound.
+            if (_session.Mode == SessionMode.Playing && _session.Level != null && _session.Level.Pos != null
+                && _session.Level.Pos.Dir != dir && _session.ApeLocked())
+            {
+                _fx.OnApeLocked(_session);
+                return;
+            }
+            if (PressDoesSomething(dir)) { if (dir == 1) _audio.BuySound(); else _audio.SellSound(); }
+            bool wasFlat = _session.Level != null && _session.Level.Pos == null;
+            if (dir == 1) _session.PressBuy(); else _session.PressSell();
+            if (wasFlat && _session.Level != null && _session.Level.Pos != null) _fx.OnOpened(_session, _session.Level.Pos);
         }
 
         private bool PressDoesSomething(int dir)
@@ -203,6 +218,7 @@ namespace ExitLiquidity.Unity
         public void OnMenu()
         {
             if (_ui.Story != null) _ui.Story.Stop(); // drop a running intro without opening the layer card
+            _fx.Clear();
             _session.QuitToTitle();
             _ui.ShowTitle(LocalBoard.Read());
             _ui.AddNews("The wire is quiet. Headlines land here before the chart moves.", false);

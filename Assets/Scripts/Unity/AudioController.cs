@@ -140,6 +140,29 @@ namespace ExitLiquidity.Unity
             });
         }
 
+        // An owned indicator fired. A bright chip tick with a soft glassy
+        // tail; each fire in the same burst climbs two semitones, so a trade
+        // that sets off three cards counts up like chips. A cursed or harmful
+        // fire (drain, loan, Ape lock) is a low dry knock instead.
+        public void FireSound(int step, bool bad)
+        {
+            if (bad)
+            {
+                Play("fire-bad", new[] {
+                    new Note(Wave.Square, 0f, 0.07f, 196, 165, 0.07f, 0.001f, 22f),
+                    new Note(Wave.Sine, 0f, 0.14f, 110, 82, 0.12f, 0.002f, 14f),
+                });
+                return;
+            }
+            int n = System.Math.Max(0, System.Math.Min(7, step));
+            float f = 988f * Mathf.Pow(1.1225f, n); // B5, up a whole tone per fire
+            Play("fire" + n, new[] {
+                new Note(Wave.Square, 0f, 0.035f, f, f, 0.06f, 0.001f, 30f),
+                new Note(Wave.Triangle, 0.02f, 0.22f, f * 2f, f * 2f, 0.05f, 0.002f, 10f),
+                new Note(Wave.Sine, 0f, 0.10f, f * 0.5f, f * 0.5f, 0.05f, 0.002f, 18f),
+            });
+        }
+
         // Shop purchase: a two-coin clink.
         public void ShopBuySound()
         {
