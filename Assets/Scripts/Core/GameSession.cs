@@ -98,6 +98,17 @@ namespace ExitLiquidity.Core
         public string Kind; // "up" | "down" | "gold" | "blue"
     }
 
+    // One owned indicator that changed the outcome of a closed trade.
+    // Mult is the multiplier it added on a win (its payout share is
+    // Profit * Mult); 0 for effects that are not a multiplier (stop loss,
+    // copium, tax). Grew is set when Bag Holder / Whale Watcher grew on it.
+    public sealed class IndicatorFire
+    {
+        public string Id;
+        public double Mult;
+        public bool Grew;
+    }
+
     public sealed class CloseResult
     {
         public double Profit;
@@ -105,6 +116,8 @@ namespace ExitLiquidity.Core
         public double Multiplier;
         public List<string> Tags = new List<string>();
         public bool WasWin;
+        public string Why;        // "stop loss", "time up" or null for a manual close
+        public List<IndicatorFire> Fired = new List<IndicatorFire>(); // report only, never read by the math
     }
 
     public sealed class LevelClearedEvent
@@ -146,6 +159,9 @@ namespace ExitLiquidity.Core
         public event Action<PopEvent> OnPop;
         public event Action<LevelClearedEvent> OnLevelCleared;
         public event Action<RunEndedEvent> OnRunEnded;
+        // Every closed trade (manual, stop loss, time up), after the math.
+        // Lets the UI show which owned indicators fired; changes nothing.
+        public event Action<CloseResult> OnTradeClosed;
 
         public GameSession(uint seed)
         {
@@ -308,33 +324,38 @@ namespace ExitLiquidity.Core
             double profit = net - x.Basis;
             double add = 0, mult = 1;
             var tags = new List<string>();
+            var fired = new List<IndicatorFire>();
 
             if (profit > 0)
             {
                 mult = TradingEngine.StreakMultiplier(Run);
+                if (Run.Has("compound") && Run.Streak > 0) fired.Add(new IndicatorFire { Id = "compound", Mult = Run.Streak * 0.1 });
                 double held = (Market.T - x.OpenedTick) / 10.0;
                 if (Run.Has("diamond"))
                 {
                     double b = Math.Min(1, held * 0.05);
-                    if (b >= 0.05) { mult += b; tags.Add("diamond"); }
+                    if (b >= 0.05) { mult += b; tags.Add("diamond"); fired.Add(new IndicatorFire { Id = "diamond", Mult = b }); }
                 }
-                if (Run.Has("paper") && held <= 3) { mult += 0.5; tags.Add("paper"); }
-                if (x.Snipe) { mult += 0.75; tags.Add("sniped"); }
-                if (Run.Has("top") && x.Dir == 1 && Market.Price >= Level.High * 0.97) { mult += 1; tags.Add("top tick"); }
+                if (Run.Has("paper") && held <= 3) { mult += 0.5; tags.Add("paper"); fired.Add(new IndicatorFire { Id = "paper", Mult = 0.5 }); }
+                if (x.Snipe) { mult += 0.75; tags.Add("sniped"); fired.Add(new IndicatorFire { Id = "sniper", Mult = 0.75 }); }
+                if (Run.Has("top") && x.Dir == 1 && Market.Price >= Level.High * 0.97) { mult += 1; tags.Add("top tick"); fired.Add(new IndicatorFire { Id = "top", Mult = 1 }); }
                 if (Run.Has("bag"))
                 {
-                    if (x.Worst <= -0.15) { Run.BagMult += 0.1; tags.Add("bag grew"); }
+                    bool grew = x.Worst <= -0.15;
+                    if (grew) { Run.BagMult += 0.1; tags.Add("bag grew"); }
                     mult += Run.BagMult;
+                    if (Run.BagMult > 0) fired.Add(new IndicatorFire { Id = "bag", Mult = Run.BagMult, Grew = grew });
                 }
                 if (Run.Has("whale"))
                 {
                     if (x.Whale) { Run.WhaleMult += 0.15; tags.Add("whale grew"); }
                     mult += Run.WhaleMult;
+                    if (Run.WhaleMult > 0) fired.Add(new IndicatorFire { Id = "whale", Mult = Run.WhaleMult, Grew = x.Whale });
                 }
-                if (Run.Has("ape")) { mult += 2; tags.Add("ape"); }
+                if (Run.Has("ape")) { mult += 2; tags.Add("ape"); fired.Add(new IndicatorFire { Id = "ape", Mult = 2 }); }
                 if (Run.Martin)
                 {
-                    if (Run.Has("martin")) { mult *= 2; tags.Add("martingale"); }
+                    if (Run.Has("martin")) { fired.Add(new IndicatorFire { Id = "martin", Mult = mult }); mult *= 2; tags.Add("martingale"); }
                     Run.Martin = false;
                 }
                 add = profit * (mult - 1);
@@ -352,10 +373,11 @@ namespace ExitLiquidity.Core
             {
                 var notes = new List<string>();
                 if (!string.IsNullOrEmpty(why)) notes.Add(why);
-                if (Level.CopiumAvailable && Run.Streak > 0) { Level.CopiumAvailable = false; notes.Add("copium saved streak"); }
+                if (why == "stop loss") fired.Add(new IndicatorFire { Id = "stop" });
+                if (Level.CopiumAvailable && Run.Streak > 0) { Level.CopiumAvailable = false; notes.Add("copium saved streak"); fired.Add(new IndicatorFire { Id = "copium" }); }
                 else Run.Streak = 0;
                 Run.Martin = Run.Has("martin");
-                if (Run.Has("tax") && Level.TaxCount < 2) { Level.TaxCount++; Run.Credits++; notes.Add("+1 alpha harvested"); }
+                if (Run.Has("tax") && Level.TaxCount < 2) { Level.TaxCount++; Run.Credits++; notes.Add("+1 alpha harvested"); fired.Add(new IndicatorFire { Id = "tax" }); }
                 if (OnPop != null) OnPop(new PopEvent { Title = "-" + Money.Format(-profit).Substring(1), Sub = string.Join(", ", notes.ToArray()), Kind = "down" });
             }
 
@@ -363,7 +385,9 @@ namespace ExitLiquidity.Core
             Level.Pos = null;
             Level.LastSnap = x.Snap;
             Run.Trades++;
-            return new CloseResult { Profit = profit, Added = add, Multiplier = mult, Tags = tags, WasWin = profit > 0 };
+            var result = new CloseResult { Profit = profit, Added = add, Multiplier = mult, Tags = tags, WasWin = profit > 0, Why = why, Fired = fired };
+            if (OnTradeClosed != null) OnTradeClosed(result);
+            return result;
         }
 
         public void ManualClose()

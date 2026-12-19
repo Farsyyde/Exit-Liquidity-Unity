@@ -21,6 +21,11 @@ namespace ExitLiquidity.Unity
         private bool _hasView;
         private int _easedFrame = -1;
         private float _ox, _oy; // mesh origin is rect center; drawing coords are top-left based
+        private bool _showFair;  // Fair Value indicator owned: draw the true value line
+        // Last drawn view, so fire tags can sit at the current price.
+        private double _drawLo, _drawHi;
+        private float _drawH, _drawTop = 8, _drawBot = 8, _drawGut = 58;
+        private bool _drawn;
 
         // View-range easing. The web game eased 18% per drawn frame at 60fps;
         // this is the same feel expressed per second, so the chart glides the
@@ -31,8 +36,9 @@ namespace ExitLiquidity.Unity
         // Grid hairlines in the palette's secondary-text green, very faint.
         private static readonly Color GridColor = new Color(Palette.Dim.r, Palette.Dim.g, Palette.Dim.b, 0.12f);
 
-        public void SetData(List<Candle> candles, Candle cur, double entry, bool hasPos, double price)
+        public void SetData(List<Candle> candles, Candle cur, double entry, bool hasPos, double price, bool showFair = false)
         {
+            _showFair = showFair;
             _candles = candles;
             _cur = cur;
             _entry = entry;
@@ -86,6 +92,7 @@ namespace ExitLiquidity.Unity
             float pw = w - gut;
             float cw = pw / VisibleCandles;
             System.Func<double, float> y = v => (float)(top + (hi - v) / (hi - lo) * (h - top - bot));
+            _drawLo = lo; _drawHi = hi; _drawH = h; _drawTop = top; _drawBot = bot; _drawGut = gut; _drawn = true;
 
             // grid lines
             for (int g = 1; g <= 3; g++)
@@ -124,6 +131,19 @@ namespace ExitLiquidity.Unity
                 float yt = y(System.Math.Max(c.O, c.C));
                 float yb = y(System.Math.Min(c.O, c.C));
                 Quad(vh, x + 1, yt, System.Math.Max(2, cw - 2), System.Math.Max(1.5f, yb - yt), col);
+            }
+
+            // Fair Value: a dashed eggshell line through each candle's true
+            // value, so moves away from it read as stretched. Only inside the view.
+            if (_showFair)
+            {
+                Color fc = WithAlpha(Palette.Cream, 0.5f);
+                for (int k = 0; k < cs.Count; k++)
+                {
+                    double f = cs[k].F;
+                    if (f <= lo || f >= hi) continue;
+                    Quad(vh, x0 + k * cw + cw * 0.2f, y(f) - 0.75f, cw * 0.6f, 1.5f, fc);
+                }
             }
 
             if (_hasPos)
@@ -166,6 +186,17 @@ namespace ExitLiquidity.Unity
         }
 
         private static Color WithAlpha(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
+
+        // Distance from the chart's top edge to a price in the last drawn view.
+        public float PriceY(double price)
+        {
+            if (!_drawn || _drawHi <= _drawLo) return _drawH * 0.5f;
+            float yy = (float)(_drawTop + (_drawHi - price) / (_drawHi - _drawLo) * (_drawH - _drawTop - _drawBot));
+            return Mathf.Clamp(yy, _drawTop, _drawH - _drawBot);
+        }
+
+        // Width of the plot, left of the price gutter.
+        public float PlotWidth { get { return rectTransform.rect.width - _drawGut; } }
 
         private void Quad(VertexHelper vh, float x, float y, float w, float h, Color col)
         {
