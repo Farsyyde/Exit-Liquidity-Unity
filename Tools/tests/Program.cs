@@ -65,6 +65,7 @@ class Program
         PerpsSessionTests();
         SecurityTests();
         ClassicSmokeTest();
+        IndicatorFireTests();
 
         Console.WriteLine();
         Console.WriteLine("PASS " + T.Pass + " / FAIL " + T.Fail + " (total " + (T.Pass + T.Fail) + ")");
@@ -494,5 +495,123 @@ class Program
         T.Check(s.Run.Log.Count > 0, "classic smoke log non-empty");
         string hex = RunReceipt.ChecksumHex(s.Run, s.Run.Bank);
         T.Check(hex.Length == 16, "classic smoke receipt checksum");
+    }
+    // ---------- Indicator fire report (build shelf feedback) ----------
+    // CloseResult.Fired and OnTradeClosed only report what the math did;
+    // these check the report matches the payout and fires on every close.
+    static GameSession LiveSession(uint seed, params string[] ids)
+    {
+        var s = new GameSession(seed);
+        s.StartRun();
+        s.BeginLevel();
+        foreach (var id in ids) s.Run.Indicators.Add(id);
+        return s;
+    }
+
+    static IndicatorFire Find(CloseResult r, string id)
+    {
+        foreach (var f in r.Fired) if (f.Id == id) return f;
+        return null;
+    }
+
+    static void IndicatorFireTests()
+    {
+        // Dip Sniper alone: one fire, payout share is the whole bonus.
+        {
+            var s = LiveSession(7, "sniper");
+            CloseResult got = null; int events = 0;
+            s.OnTradeClosed += r => { got = r; events++; };
+            s.Market.Price = s.Level.MovingAverage20(s.Market.Price) * 0.9;
+            s.PressBuy();
+            T.Check(s.Level.Pos != null && s.Level.Pos.Snipe, "fire: sniper entry flagged");
+            s.Market.Price = s.Level.Pos.Entry * 1.2;
+            s.PressSell();
+            T.EqInt(events, 1, "fire: sniper close raises one event");
+            T.Check(got != null && got.WasWin, "fire: sniper close is a win");
+            T.EqInt(got.Fired.Count, 1, "fire: sniper only fire");
+            T.Check(Find(got, "sniper") != null, "fire: sniper id");
+            T.Eq(Find(got, "sniper").Mult, 0.75, 1e-12, "fire: sniper mult");
+            T.Eq(got.Added, got.Profit * 0.75, 1e-9, "fire: sniper share equals added");
+            T.Check(got.Why == null, "fire: manual close has no reason");
+        }
+        // Ape + Martingale: martingale reports the multiplier it doubled.
+        {
+            var s = LiveSession(8, "ape", "martin");
+            CloseResult got = null;
+            s.OnTradeClosed += r => got = r;
+            s.Run.Martin = true;
+            s.PressBuy();
+            s.Market.Price = s.Level.Pos.Entry * 1.1;
+            s.Market.T += 25; // past the 2s Ape lock
+            s.PressSell();
+            T.Check(got != null && got.WasWin, "fire: ape+martin win");
+            T.Eq(Find(got, "ape").Mult, 2, 1e-12, "fire: ape mult");
+            T.Eq(Find(got, "martin").Mult, 3, 1e-12, "fire: martin reports doubled mult");
+            T.Eq(got.Multiplier, 6, 1e-12, "fire: ape+martin total mult");
+            T.Eq(got.Added, got.Profit * (2 + 3), 1e-9, "fire: ape+martin shares sum to added");
+        }
+        // Bag Holder grows on a red-to-green trade.
+        {
+            var s = LiveSession(9, "bag");
+            CloseResult got = null;
+            s.OnTradeClosed += r => got = r;
+            s.PressBuy();
+            s.Level.Pos.Worst = -0.2;
+            s.Market.Price = s.Level.Pos.Entry * 1.1;
+            s.PressSell();
+            var f = Find(got, "bag");
+            T.Check(f != null && f.Grew, "fire: bag grew");
+            T.Eq(f.Mult, 0.1, 1e-12, "fire: bag mult after growth");
+        }
+        // Copium + Tax on a loss: no multiplier, both reported.
+        {
+            var s = LiveSession(10, "copium", "tax");
+            CloseResult got = null;
+            s.OnTradeClosed += r => got = r;
+            s.Run.Streak = 2;
+            s.Level.CopiumAvailable = true;
+            int credits = s.Run.Credits;
+            s.PressBuy();
+            s.Market.Price = s.Level.Pos.Entry * 0.9;
+            s.PressSell();
+            T.Check(got != null && !got.WasWin, "fire: loss close");
+            T.Check(Find(got, "copium") != null, "fire: copium reported");
+            T.Check(Find(got, "tax") != null, "fire: tax reported");
+            T.EqInt(s.Run.Streak, 2, "fire: copium kept streak");
+            T.EqInt(s.Run.Credits, credits + 1, "fire: tax paid alpha");
+        }
+        // Stop Loss closes inside Tick and still raises the event.
+        {
+            var s = LiveSession(11, "stop");
+            CloseResult got = null;
+            s.OnTradeClosed += r => got = r;
+            s.PressBuy();
+            s.Market.Dev -= 0.5; // about 40% down on the next step
+            s.Tick();
+            T.Check(got != null, "fire: stop loss raises event");
+            T.Check(got != null && got.Why == "stop loss", "fire: stop loss reason");
+            T.Check(got != null && Find(got, "stop") != null, "fire: stop reported");
+            T.Check(s.Level.Pos == null, "fire: stop loss closed the trade");
+        }
+        // Time up closes once through EndLevel.
+        {
+            var s = LiveSession(12);
+            int events = 0; string why = null;
+            s.OnTradeClosed += r => { events++; why = r.Why; };
+            s.PressBuy();
+            s.EndLevel(false);
+            T.EqInt(events, 1, "fire: time up raises one event");
+            T.EqStr(why, "time up", "fire: time up reason");
+        }
+        // No owned indicators: nothing reported on a win.
+        {
+            var s = LiveSession(13);
+            CloseResult got = null;
+            s.OnTradeClosed += r => got = r;
+            s.PressBuy();
+            s.Market.Price = s.Level.Pos.Entry * 1.1;
+            s.PressSell();
+            T.EqInt(got.Fired.Count, 0, "fire: no indicators, no fires");
+        }
     }
 }
