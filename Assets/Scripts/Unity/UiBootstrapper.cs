@@ -20,6 +20,7 @@ namespace ExitLiquidity.Unity
         public GameObject TitleOverlay, IntroOverlay, IntermissionOverlay, EndOverlay, StoryOverlay;
         public BeatCards Story;
         public Juice Juice;
+        public FireTags Tags;
         public Text StoryCardText;
         public TypeLine StoryType;
         private GameObject _storyCard, _storyCardShadow, _lastCardShadow;
@@ -131,16 +132,19 @@ namespace ExitLiquidity.Unity
             cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
             cRt.offsetMin = new Vector2(8, 8); cRt.offsetMax = new Vector2(-8, -8);
             PosText = MakeText(chartPanel.transform, "", 18, Palette.Gold, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(320, 26), FontStyle.Bold);
+            Tags = chartPanel.AddComponent<FireTags>();
+            Tags.Init(chartPanel.GetComponent<RectTransform>(), Chart, Font, 8f);
             y += 400 + 10;
             // News wire
             var newsPanel = Card(root.transform, M, y, W, 72, Palette.Panel);
             NewsText = MakeText(newsPanel.transform, "The wire is quiet. Headlines land here before the chart moves.", 18, Palette.Dim, TextAnchor.UpperLeft, new Vector2(12, 8), new Vector2(W - 24, 56));
             Fit(NewsText, 14); // the longest parody headlines shrink a little rather than clip
             y += 72 + 8;
-            // Info + pop line, straight on the felt
-            InfoText = MakeText(root.transform, "Indicators you buy between layers show up here.", 15, Palette.Dim, TextAnchor.MiddleLeft, new Vector2(16, y), new Vector2(448, 26));
-            BuildOwnedRow(root.transform, y);
-            y += 26;
+            // Build shelf: the owned indicators, always in view while trading.
+            BuildShelf(root.transform, M, y, W);
+            InfoText = _shelfEmpty;
+            y += ShelfHeight + 6;
+            // Pop line, straight on the felt
             PopText = MakeText(root.transform, "", 24, Palette.Up, TextAnchor.MiddleCenter, new Vector2(0, y), new Vector2(480, 34), FontStyle.Bold);
             y += 34;
             // Buttons
@@ -269,10 +273,11 @@ namespace ExitLiquidity.Unity
             BuyButton.interactable = playing && dir != 1;
             SellButton.interactable = playing && dir != -1;
 
-            RefreshOwned(s);
+            RefreshShelf(s);
 
             Chart.SetData(s.Level.Candles, s.Level.Cur,
-                s.Level.Pos != null ? s.Level.Pos.Entry : 0, s.Level.Pos != null, s.Market.Price);
+                s.Level.Pos != null ? s.Level.Pos.Entry : 0, s.Level.Pos != null, s.Market.Price,
+                s.Mode != SessionMode.Attract && s.Run.Has("vwap"));
 
             if (_popTimer > 0)
             {
