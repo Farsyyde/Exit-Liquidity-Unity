@@ -79,9 +79,16 @@ namespace ExitLiquidity.Unity
             FullScreenRaw(bg.transform, "Vignette", UiArt.Vignette, new Color(1, 1, 1, 0.85f));
             bg.AddComponent<FeltBackground>().Init(grain, scan);
 
+            // Safe area: scales the column to fit tall phones, notches and the
+            // home bar. Scale 1 at 9:16, so nothing changes on desktop.
+            var safe = new GameObject("SafeArea");
+            safe.transform.SetParent(canvasGo.transform, false);
+            safe.AddComponent<RectTransform>();
+            safe.AddComponent<SafeAreaFit>();
+
             // Centered 480px column
             var root = new GameObject("Root");
-            root.transform.SetParent(canvasGo.transform, false);
+            root.transform.SetParent(safe.transform, false);
             var rt = root.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0);
             rt.anchorMax = new Vector2(0.5f, 1);
