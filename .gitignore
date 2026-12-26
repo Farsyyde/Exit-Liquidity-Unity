@@ -21,3 +21,6 @@ Tools/tests/bin/
 
 # machine-specific, manual activation is dead for Personal licenses
 *.alf
+
+# store screenshots from Exit Liquidity > Capture Store Screenshot
+Screenshots/
