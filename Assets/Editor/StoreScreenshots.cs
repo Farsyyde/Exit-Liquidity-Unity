@@ -3,7 +3,7 @@
 // Menu: Exit Liquidity > Capture Store Screenshot (or F12), in Play Mode.
 // Saves a PNG at the Game view's exact resolution to Screenshots/ in the
 // project folder (gitignored). Set the Game view to a store size first:
-//   App Store, 6.9-inch iPhone: 1290 x 2796 (portrait)
+//   App Store, iPhone with Dynamic Island: 1206 x 2622 or 1179 x 2556
 //   Google Play phone:          1080 x 1920 (portrait)
 // No UI is hidden or faked: what is on screen is what gets saved.
 using System;
